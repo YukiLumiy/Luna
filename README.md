@@ -34,7 +34,7 @@ git push origin HEAD --tags   # Actions がビルド・署名・公開
 ```
 tauri.conf.json の updater の endpoints は YukiLumiy/Luna を仮置きしています。
 
-## v0.2.0 〜 v0.2.9 で入ったもの
+## v0.2.0 〜 v0.3.0 で入ったもの
 - ブートストラッパー（src-tauri/src/bootstrap.rs）: 起動のたびに最新版を確認し、足りなければ Roblox の CDN からダウンロード（4並列・MD5検証・3回まで再試行）して `%LOCALAPPDATA%\\Luna\\Versions\\<version>` に展開。`<version>.partial` で作って完成後にリネームするので、`RobloxPlayerBeta.exe` がある版は必ず完全。古い版は Roblox 実行中でなければ削除。オフライン / 取得失敗時はインストール済みの版（なければ従来の `%LOCALAPPDATA%\\Roblox\\Versions`）で起動。Roblox 公式インストーラは使わない
 - 進捗はホーム画面（状態文 + 細いバー、Settings ボタンが Cancel に変わる）。`roblox-player:` リンクで起動した場合もこの窓が出る。`bootstrap-progress` / `launch-started` / `launch-failed` イベントで通知
 - プレイ中はウィンドウを隠す（Settings → Advanced → Hide Luna while playing）。リンクから起動された Luna は Roblox の終了時（キャッシュ処理の完了後）に自動で終了
@@ -51,6 +51,7 @@ tauri.conf.json の updater の endpoints は YukiLumiy/Luna を仮置きして�
 - v0.2.7: パッケージ表の綴り間違い（`extracontent-luapackages.zip` を `extracontent-luua.zip` と書いていた）で Lua UI パッケージが root に展開され、Roblox の UI のアイコンが文字名のまま表示された。表は Bloxstrap の PackageMap.cs と照合済み。未知のパッケージは名前から配置先を推定（`extracontent-x` → `ExtraContent/x`、`content-x` → `content/x`）。既存のインストールは、記録したパスがパッケージの場所の外にあれば検査で壊れ扱いにして再展開、記録の無い古いインストールは入れ直し。`RobloxPlayerInstaller.exe` などの zip 以外と `WebView2RuntimeInstaller.zip` はダウンロードしない
 - v0.2.8: Roblox の窓の名前をテンプレート化（設定 `window_title_lobby` 既定 "Roblox playing on Luna" / `window_title_game` 既定 "Luna : {game}"）。`brand_window_title` を切ると名前は Roblox のまま（Medal / OBS が窓のタイトルで探す場合の回避）、アイコンだけ Luna。窓の処理は activity.rs の `brand_loop`（300ms ごと）で、RobloxPlayerBeta.exe の全プロセスの窓が対象。窓クラスのアイコンも設定（Game Bar などが読む場合の保険）。注意: Xbox Game Bar は実行ファイル自体のアイコンを出していて、Roblox の exe は書き換えない（アンチチートに触れるため）ので、Game Bar のアイコンは変えられない可能性がある
 - v0.2.9: デバッグとUI整理。ゲームを抜けたあとに遅れて届いた検索結果を捨てる（activity.rs の `JOIN_EPOCH`）、ゲーム名が分かった時点で窓の名前を変える、使用中の Roblox フォルダを入れ直さない、Advanced を4グループに分割、未使用の翻訳キーを削除
+- v0.3.0: テーマカラーを6つ追加（Forest / Ocean / Sunset / Amber Gold / Lime / Mocha。`tools/genpal.py` の P に足して `python3 tools/genpal.py` を実行すると `src/styles/palettes.css` と `src/palettes.ts` が再生成される）。Advanced の `.field-column` を縦並びにして、窓タイトルの入力欄が隣の文字に近すぎる問題を修正
 
 ## 次のステップ
 - Windows 実機での動作確認（ブートストラッパーの実ダウンロード、右下カード、ウィンドウの隠れ方）

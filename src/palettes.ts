@@ -9,6 +9,12 @@ export const PALETTES = [
   {id: "violet", label: "F Violet Dusk", dark: "#150f24", accent: "#c0a6ff", light: "#f5f1fb", lightAccent: "#7c5bd6"},
   {id: "crimson", label: "G Crimson", dark: "#1a0d0e", accent: "#ff8a80", light: "#fbf1f0", lightAccent: "#cf3d3d"},
   {id: "graphite", label: "H Graphite", dark: "#13151a", accent: "#b4bccf", light: "#f2f3f5", lightAccent: "#5d6475"},
+  {id: "forest", label: "I Forest", dark: "#0c1a12", accent: "#8fd9a0", light: "#eff6f1", lightAccent: "#2f8a4f"},
+  {id: "ocean", label: "J Ocean", dark: "#0a1722", accent: "#7cc4ff", light: "#eef5fa", lightAccent: "#2a78b8"},
+  {id: "sunset", label: "K Sunset", dark: "#1c110c", accent: "#ffb27a", light: "#fbf3ec", lightAccent: "#d9702a"},
+  {id: "amber", label: "L Amber Gold", dark: "#1a1508", accent: "#f2cf63", light: "#faf6e9", lightAccent: "#a37a05"},
+  {id: "lime", label: "M Lime", dark: "#121a0a", accent: "#c4e86b", light: "#f4f8ea", lightAccent: "#5d8a0b"},
+  {id: "mocha", label: "N Mocha", dark: "#1a1411", accent: "#d2b49c", light: "#f7f2ee", lightAccent: "#8a6a52"},
 ] as const;
 
 export type PaletteId = (typeof PALETTES)[number]["id"];
