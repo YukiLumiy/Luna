@@ -11,7 +11,6 @@ export const en = {
   "common.apply": "Apply",
   "common.add": "Add",
   "common.load": "Load",
-  "common.remove": "Remove",
   "common.working": "Working…",
   "common.loading": "Loading…",
   "common.minimize": "Minimize",
@@ -41,7 +40,6 @@ export const en = {
   "boot.cancel": "Cancel",
   "boot.verifying": "Checking Roblox's files…",
   "roblox.heading": "Roblox",
-  "roblox.version": "Version",
   "roblox.versionHint": "Pinning is for troubleshooting. Roblox usually refuses to let old versions join games, and a pinned version gets none of its fixes.",
   "roblox.reload": "Reload the list",
   "roblox.selected": "Selected version",
@@ -193,17 +191,6 @@ export const en = {
   "update.startupToggle": "Toggle checking for updates on startup",
 
   // skybox fix
-  "skyfix.heading": "Skybox Fix",
-  "skyfix.hint": "Repairs Roblox skybox rendering issues.",
-  "skyfix.applyBtn": "Apply fix",
-  "skyfix.applied": "Applied the fix to {n} files.",
-  "skyfix.removed": "Removed the fix from {n} files.",
-  "skyfix.all": "All {total} files are fixed.",
-  "skyfix.partial": "{present} of {total} files are fixed.",
-  "skyfix.none": "No files are currently fixed.",
-  "skyfix.onLaunch": "Apply on launch",
-  "skyfix.onLaunchHint": "Automatically apply the skybox fix when launching Roblox.",
-  "skyfix.onLaunchToggle": "Toggle automatic skybox fix on launch",
 
   // fastflag presets
   "presets.heading": "FastFlag presets",
@@ -251,6 +238,10 @@ export const en = {
 
   // advanced
   "adv.heading": "Advanced",
+  "adv.groupLook": "Look and language",
+  "adv.groupPlaying": "While playing",
+  "adv.groupCache": "Cache",
+  "adv.groupChannel": "Release channel",
   "adv.theme": "Theme",
   "adv.palette": "Palette",
   "adv.paletteHint": "Pick the colours Luna uses. Each one has a dark and a light form (the theme above picks which).",
@@ -275,11 +266,6 @@ export const en = {
   "adv.channel": "Release channel",
   "adv.channelHint": "Leave blank for the default (production) channel.",
   "adv.channelPlaceholder": "e.g. zintegration",
-  "adv.server": "Server location",
-  "adv.serverHint": "Reads the current game server's IP from Roblox's own log file and looks up roughly where it's hosted. Only works while you're actually in a game.",
-  "adv.serverCheck": "Check current server",
-  "adv.serverChecking": "Checking…",
-  "adv.serverUnknown": "Unknown location",
   "adv.multiInstance": "Multi-instance launching is the one Bloxstrap feature not included here — it needs patching Roblox's own process at runtime (a different, riskier technique than the file modding this app otherwise does), so it's intentionally out of scope.",
   "sky.mine": "My skyboxes",
   "sky.mineHint": "Save the faces you picked (and the ones applied now) under a name, then apply them again any time.",
@@ -308,11 +294,9 @@ export const en = {
   "update.gotIt": "Got it",
   "flags.resetAll": "Reset all flags",
   "flags.resetConfirm": "Delete all {n} {n?flag|flags}?",
-  "flags.resetDone": "All flags were cleared.",
   "sky.rename": "Rename “{name}”",
   "sky.renamed": "Renamed to “{name}”.",
   "sky.resetOff": "Skybox reset. Also turned off: {names}.",
-  "common.deleteQ": "Delete?",
   "update.viewNotes": "Patch notes",
   "update.notesTitle": "Patch notes",
 } as const;

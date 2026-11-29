@@ -992,6 +992,11 @@ pub async fn ensure_latest(
     // An install without a record of its files was made by an early Luna, whose package table
     // had a mistake (the Lua UI packages went to the wrong folder): it is installed again.
     let updated = !(dir.join(PLAYER_EXE).is_file() && dir.join(MANIFEST_FILE).is_file());
+    // A folder Roblox is running from is never rewritten (a second launch while a game is open).
+    if updated && dir.join(PLAYER_EXE).is_file() && crate::cache::is_roblox_running(&mut sysinfo::System::new()) {
+        save_state(&latest)?;
+        return Ok(Installed { dir, version: latest, updated: false });
+    }
     if updated {
         install(&client, &channel, &latest, &versions, emit).await?;
     }

@@ -110,6 +110,7 @@ export function AdvancedSection() {
     <section className="appearance-block">
       <h3>{t("adv.heading")}</h3>
 
+      <h4 className="sky-mine-title adv-group">{t("adv.groupLook")}</h4>
       <div className="field-row field-row--stack">
         <div className="field-text">
           <span className="field-label">{t("adv.theme")}</span>
@@ -177,6 +178,7 @@ export function AdvancedSection() {
         </div>
       </div>
 
+      <h4 className="sky-mine-title adv-group">{t("adv.groupPlaying")}</h4>
       <div className="field-row">
         <div className="field-text">
           <span className="field-label">{t("adv.discord")}</span>
@@ -275,6 +277,7 @@ export function AdvancedSection() {
         />
       </div>
 
+      <h4 className="sky-mine-title adv-group">{t("adv.groupCache")}</h4>
       <div className="field-row">
         <div className="field-text">
           <span className="field-label">{t("adv.cacheLaunch")}</span>
@@ -317,6 +320,7 @@ export function AdvancedSection() {
         {cacheError && <p className="flag-error">{cacheError}</p>}
       </div>
 
+      <h4 className="sky-mine-title adv-group">{t("adv.groupChannel")}</h4>
       <div className="field-column">
         <span className="field-label">{t("adv.channel")}</span>
         <p className="appearance-hint">

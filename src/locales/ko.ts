@@ -13,7 +13,6 @@ export const ko: Record<keyof typeof en, string> = {
   "common.apply": "적용",
   "common.add": "추가",
   "common.load": "불러오기",
-  "common.remove": "제거",
   "common.working": "처리 중…",
   "common.loading": "불러오는 중…",
   "common.minimize": "최소화",
@@ -43,7 +42,6 @@ export const ko: Record<keyof typeof en, string> = {
   "boot.cancel": "취소",
   "boot.verifying": "Roblox 파일 확인 중…",
   "roblox.heading": "Roblox",
-  "roblox.version": "버전",
   "roblox.versionHint": "버전 고정은 문제 해결용입니다. Roblox는 오래된 버전의 게임 참가를 거부하는 경우가 많고, 고정한 버전은 수정 사항도 받지 못합니다.",
   "roblox.reload": "목록 새로고침",
   "roblox.selected": "선택한 버전",
@@ -195,17 +193,6 @@ export const ko: Record<keyof typeof en, string> = {
   "update.startupToggle": "시작 시 업데이트 확인 켜기/끄기",
 
   // skybox fix
-  "skyfix.heading": "스카이박스 수정",
-  "skyfix.hint": "Roblox의 스카이박스 렌더링 문제를 수정합니다.",
-  "skyfix.applyBtn": "수정 적용",
-  "skyfix.applied": "{n}개 파일에 수정을 적용했습니다.",
-  "skyfix.removed": "{n}개 파일에서 수정을 제거했습니다.",
-  "skyfix.all": "{total}개 파일 모두 수정되었습니다.",
-  "skyfix.partial": "{total}개 중 {present}개 파일이 수정되었습니다.",
-  "skyfix.none": "수정된 파일이 없습니다.",
-  "skyfix.onLaunch": "실행 시 자동 적용",
-  "skyfix.onLaunchHint": "Roblox를 실행할 때 스카이박스 수정을 자동으로 적용합니다.",
-  "skyfix.onLaunchToggle": "실행 시 스카이박스 자동 수정 켜기/끄기",
 
   // fastflag presets
   "presets.heading": "FastFlag 프리셋",
@@ -253,6 +240,10 @@ export const ko: Record<keyof typeof en, string> = {
 
   // advanced
   "adv.heading": "고급",
+  "adv.groupLook": "화면과 언어",
+  "adv.groupPlaying": "플레이 중",
+  "adv.groupCache": "캐시",
+  "adv.groupChannel": "릴리스 채널",
   "adv.theme": "테마",
   "adv.palette": "색상 팔레트",
   "adv.paletteHint": "Luna가 쓰는 색을 고르세요. 팔레트마다 다크/라이트 형태가 있어요(위의 테마가 선택).",
@@ -277,11 +268,6 @@ export const ko: Record<keyof typeof en, string> = {
   "adv.channel": "릴리스 채널",
   "adv.channelHint": "비워 두면 기본(production) 채널을 사용합니다.",
   "adv.channelPlaceholder": "예: zintegration",
-  "adv.server": "서버 위치",
-  "adv.serverHint": "Roblox 로그 파일에서 현재 게임 서버의 IP를 읽어, 대략 어디에서 운영되는지 조회합니다. 실제로 게임 안에 있을 때만 동작합니다.",
-  "adv.serverCheck": "현재 서버 확인",
-  "adv.serverChecking": "확인 중…",
-  "adv.serverUnknown": "알 수 없는 위치",
   "adv.multiInstance": "다중 인스턴스 실행은 포함되지 않은 유일한 Bloxstrap 기능입니다. 실행 중인 Roblox 프로세스를 직접 패치해야 하는데(이 앱이 쓰는 파일 모딩보다 위험한 방식), 의도적으로 범위에서 제외했습니다.",
   "sky.mine": "내 스카이박스",
   "sky.mineHint": "고른 면(과 지금 적용된 면)을 이름을 붙여 저장해 두고, 언제든 다시 적용할 수 있어요.",
@@ -310,11 +296,9 @@ export const ko: Record<keyof typeof en, string> = {
   "update.gotIt": "확인",
   "flags.resetAll": "모든 플래그 초기화",
   "flags.resetConfirm": "플래그 {n}개를 모두 삭제할까요?",
-  "flags.resetDone": "모든 플래그를 지웠어요.",
   "sky.rename": "“{name}” 이름 변경",
   "sky.renamed": "“{name}”(으)로 이름을 바꿨어요.",
   "sky.resetOff": "스카이박스를 초기화했어요. 함께 끈 항목: {names}.",
-  "common.deleteQ": "삭제?",
   "update.viewNotes": "패치 노트",
   "update.notesTitle": "패치 노트",
 };

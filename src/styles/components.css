@@ -1154,3 +1154,7 @@
 .version-card { margin: 8px 0 12px; }
 .version-card-number { margin-top: 4px; font-size: 19px; font-weight: 800; letter-spacing: -0.01em; word-break: break-all; }
 .version-card-note { margin: 4px 0 0; }
+
+/* the groups of the Advanced panel */
+.adv-group { margin: 22px 0 4px; padding-top: 14px; border-top: 1px solid var(--line); }
+.adv-group:first-of-type { margin-top: 10px; padding-top: 0; border-top: none; }

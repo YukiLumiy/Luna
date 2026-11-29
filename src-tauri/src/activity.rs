@@ -3,7 +3,7 @@
 //! the bottom right of the screen.
 
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -23,6 +23,11 @@ const POPUP_HEIGHT: f64 = 140.0;
 const HISTORY_LEN: usize = 500;
 
 static POPUP_COUNTER: AtomicUsize = AtomicUsize::new(0);
+
+/// Goes up whenever a game is joined or left. A lookup that finishes after the player has
+/// moved on (left, or joined another game) sees that its number is old and drops its result,
+/// instead of marking a game as current that is already over.
+static JOIN_EPOCH: AtomicU64 = AtomicU64::new(0);
 
 /// Everything Luna knows about a game server it joined.
 #[derive(Clone, Serialize, Deserialize, Default)]
@@ -259,6 +264,7 @@ async fn follow(app: AppHandle, started: SystemTime, pid: u32, stop: Arc<AtomicB
                         Some(LogEvent::Joined(_)) => joined_at = Some(Instant::now()),
                         Some(LogEvent::Left) => {
                             joined_at = None;
+                            JOIN_EPOCH.fetch_add(1, Ordering::SeqCst);
                             mark_left(&app);
                         }
                         None => {}
@@ -270,7 +276,8 @@ async fn follow(app: AppHandle, started: SystemTime, pid: u32, stop: Arc<AtomicB
             joined_at = None;
             let app = app.clone();
             let session = parser.session();
-            tauri::async_runtime::spawn(async move { announce(app, session).await });
+            let epoch = JOIN_EPOCH.fetch_add(1, Ordering::SeqCst) + 1;
+            tauri::async_runtime::spawn(async move { announce(app, session, epoch).await });
         }
         tokio::time::sleep(Duration::from_millis(1000)).await;
     }
@@ -437,7 +444,7 @@ fn is_public(ip: &str) -> bool {
     }
 }
 
-async fn announce(app: AppHandle, session: GameSession) {
+async fn announce(app: AppHandle, session: GameSession, epoch: u64) {
     let place_id = session.place_id;
     let job_id = session.job_id.clone();
     let ip = session.candidates.iter().find(|ip| is_public(ip)).cloned();
@@ -450,6 +457,19 @@ async fn announce(app: AppHandle, session: GameSession) {
     };
     let ping_task = ip.clone().map(|ip| tauri::async_runtime::spawn(async move { ping_ms(&ip).await }));
 
+    // The game's name comes first (it is quick): the window is named after it at once, not
+    // after the slower location, player count and ping lookups.
+    let details = match details_task {
+        Some(t) => t.await.ok().flatten(),
+        None => None,
+    };
+    if JOIN_EPOCH.load(Ordering::SeqCst) != epoch {
+        return;
+    }
+    if let Some(d) = &details {
+        crate::winbrand::set_game(Some(d.name.clone()));
+    }
+
     let mut place = None;
     for candidate in session.candidates.iter().filter(|c| is_public(c)) {
         if let Ok(found) = crate::server_location::geolocate(candidate).await {
@@ -459,10 +479,6 @@ async fn announce(app: AppHandle, session: GameSession) {
             }
         }
     }
-    let details = match details_task {
-        Some(t) => t.await.ok().flatten(),
-        None => None,
-    };
     let server = match server_task {
         Some(t) => t.await.ok().flatten(),
         None => None,
@@ -473,6 +489,10 @@ async fn announce(app: AppHandle, session: GameSession) {
     };
 
     if details.is_none() && place.is_none() {
+        return;
+    }
+    // the player may have left while this was being looked up
+    if JOIN_EPOCH.load(Ordering::SeqCst) != epoch {
         return;
     }
     let info = ServerInfo {
@@ -489,8 +509,6 @@ async fn announce(app: AppHandle, session: GameSession) {
         in_game: true,
     };
     record(&app, info.clone());
-    // the window is named after the game
-    crate::winbrand::set_game(Some(info.game.clone()));
 
     if get_settings().map(|s| s.game_popup).unwrap_or(true) {
         let theme = get_settings().map(|s| s.theme).unwrap_or_else(|_| "dark".to_string());
