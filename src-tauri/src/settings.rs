@@ -58,9 +58,27 @@ pub struct LunaSettings {
     /// Check Roblox's files before every launch and repair what is damaged.
     #[serde(default = "default_true")]
     pub verify_before_launch: bool,
-    /// Give Roblox's window Luna's name and icon ("Luna : Roblox", "Luna : <game>").
+    /// Give Roblox's window Luna's icon and name.
     #[serde(default = "default_true")]
     pub brand_roblox_window: bool,
+    /// Also rename the window. Off keeps Roblox's own title ("Roblox"), which some recorders
+    /// (Medal, OBS) use to find the window.
+    #[serde(default = "default_true")]
+    pub brand_window_title: bool,
+    /// The window's title while no game is joined.
+    #[serde(default = "default_title_lobby")]
+    pub window_title_lobby: String,
+    /// The window's title inside a game; `{game}` stands for the game's name.
+    #[serde(default = "default_title_game")]
+    pub window_title_game: String,
+}
+
+pub(crate) fn default_title_lobby() -> String {
+    "Roblox playing on Luna".to_string()
+}
+
+pub(crate) fn default_title_game() -> String {
+    "Luna : {game}".to_string()
 }
 
 pub(crate) fn default_true() -> bool {
@@ -88,6 +106,9 @@ impl Default for LunaSettings {
             pinned_roblox_version: None,
             verify_before_launch: true,
             brand_roblox_window: true,
+            brand_window_title: true,
+            window_title_lobby: default_title_lobby(),
+            window_title_game: default_title_game(),
         }
     }
 }

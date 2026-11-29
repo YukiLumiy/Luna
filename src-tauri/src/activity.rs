@@ -232,10 +232,20 @@ async fn follow(app: AppHandle, started: SystemTime, pid: u32, stop: Arc<AtomicB
     let mut pending: Vec<u8> = Vec::new();
     // A join was seen: the card waits a moment for the log's remaining lines about the server.
     let mut joined_at: Option<Instant> = None;
-    // Roblox's window gets Luna's name and icon (and keeps them).
-    let brand = get_settings().map(|s| s.brand_roblox_window).unwrap_or(true);
-    let branding = Arc::new(Mutex::new(crate::winbrand::Branding::new()));
+    // Roblox's window gets Luna's icon and name (and keeps them): on a loop of its own, quick
+    // enough that Roblox's own title never stays on screen.
+    let settings = get_settings().ok();
+    let brand = settings.as_ref().map_or(true, |s| s.brand_roblox_window);
+    let rename = settings.as_ref().map_or(true, |s| s.brand_window_title);
+    crate::winbrand::set_templates(
+        settings.as_ref().map_or("", |s| s.window_title_lobby.as_str()),
+        settings.as_ref().map_or("", |s| s.window_title_game.as_str()),
+    );
     crate::winbrand::set_game(None);
+    if brand {
+        let flag = stop.clone();
+        tauri::async_runtime::spawn(async move { brand_loop(pid, rename, flag).await });
+    }
 
     while !stop.load(Ordering::Relaxed) {
         if log.is_none() {
@@ -262,19 +272,25 @@ async fn follow(app: AppHandle, started: SystemTime, pid: u32, stop: Arc<AtomicB
             let session = parser.session();
             tauri::async_runtime::spawn(async move { announce(app, session).await });
         }
-        if brand {
-            // On a thread of its own, and skipped while the last round is still running: a
-            // window that does not answer must never hold up the log.
-            let branding = branding.clone();
-            tokio::task::spawn_blocking(move || {
-                if let Ok(mut b) = branding.try_lock() {
-                    b.tick(pid);
-                }
-            });
-        }
         tokio::time::sleep(Duration::from_millis(1000)).await;
     }
     mark_left(&app);
+}
+
+/// Keeps Roblox's window named and iconed, about three times a second.
+async fn brand_loop(pid: u32, rename: bool, stop: Arc<AtomicBool>) {
+    let branding = Arc::new(Mutex::new(crate::winbrand::Branding::new()));
+    while !stop.load(Ordering::Relaxed) {
+        // On a thread of its own, and skipped while the last round is still running: a window
+        // that does not answer must never pile rounds up.
+        let branding = branding.clone();
+        tokio::task::spawn_blocking(move || {
+            if let Ok(mut b) = branding.try_lock() {
+                b.tick(pid, rename);
+            }
+        });
+        tokio::time::sleep(Duration::from_millis(300)).await;
+    }
 }
 
 // ---------------------------------------------------------------------

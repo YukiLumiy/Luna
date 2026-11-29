@@ -20,6 +20,9 @@ interface LunaSettings {
   hide_window_on_launch: boolean;
   game_popup: boolean;
   brand_roblox_window: boolean;
+  brand_window_title: boolean;
+  window_title_lobby: string;
+  window_title_game: string;
 }
 
 interface CacheClearResult {
@@ -43,6 +46,9 @@ const DEFAULTS: LunaSettings = {
   hide_window_on_launch: true,
   game_popup: true,
   brand_roblox_window: true,
+  brand_window_title: true,
+  window_title_lobby: "Roblox playing on Luna",
+  window_title_game: "Luna : {game}",
 };
 
 export function AdvancedSection() {
@@ -51,6 +57,8 @@ export function AdvancedSection() {
   const [loaded, setLoaded] = useState(false);
   const [palette, setPalette] = useState<PaletteId>(savedPalette());
   const [channelInput, setChannelInput] = useState("");
+  const [titleLobby, setTitleLobby] = useState("");
+  const [titleGame, setTitleGame] = useState("");
   const [status, setStatus] = useState<string | null>(null);
   const [cacheBusy, setCacheBusy] = useState(false);
   const [cacheMessage, setCacheMessage] = useState<string | null>(null);
@@ -60,6 +68,8 @@ export function AdvancedSection() {
       // A retired theme name (Liquid Glass) is shown as its plain counterpart.
       setSettings({ ...s, theme: normalizeTheme(s.theme) });
       setChannelInput(s.release_channel ?? "");
+      setTitleLobby(s.window_title_lobby ?? "");
+      setTitleGame(s.window_title_game ?? "");
       setLoaded(true);
     }).catch((err) => setStatus(String(err)));
   }, []);
@@ -206,6 +216,50 @@ export function AdvancedSection() {
           label={t("adv.brandWindowToggle")}
           onChange={(enabled) => persist({ brand_roblox_window: enabled })}
         />
+      </div>
+
+      <div className="field-row">
+        <div className="field-text">
+          <span className="field-label">{t("adv.brandTitle")}</span>
+          <p className="appearance-hint">{t("adv.brandTitleHint")}</p>
+        </div>
+        <ToggleSwitch
+          checked={settings.brand_window_title}
+          disabled={!loaded || !settings.brand_roblox_window}
+          label={t("adv.brandTitleToggle")}
+          onChange={(enabled) => persist({ brand_window_title: enabled })}
+        />
+      </div>
+
+      <div className="field-column">
+        <span className="field-label">{t("adv.titles")}</span>
+        <p className="appearance-hint">{t("adv.titlesHint")}</p>
+        <label className="appearance-hint" htmlFor="title-lobby">{t("adv.titleLobby")}</label>
+        <input
+          id="title-lobby"
+          className="flag-input"
+          value={titleLobby}
+          placeholder="Roblox playing on Luna"
+          onChange={(e) => setTitleLobby(e.target.value)}
+        />
+        <label className="appearance-hint" htmlFor="title-game">{t("adv.titleGame")}</label>
+        <div className="appearance-row">
+          <input
+            id="title-game"
+            className="flag-input"
+            style={{ flex: 1 }}
+            value={titleGame}
+            placeholder="Luna : {game}"
+            onChange={(e) => setTitleGame(e.target.value)}
+          />
+          <button
+            className="apply-btn"
+            disabled={!loaded}
+            onClick={() => persist({ window_title_lobby: titleLobby.trim(), window_title_game: titleGame.trim() })}
+          >
+            {t("common.save")}
+          </button>
+        </div>
       </div>
 
       <div className="field-row">

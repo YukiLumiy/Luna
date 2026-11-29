@@ -9,27 +9,64 @@
 use std::collections::HashSet;
 use std::sync::Mutex;
 
-const DEFAULT_TITLE: &str = "Luna : Roblox";
-/// The game being played, as the window should name it.
-static GAME: Mutex<Option<String>> = Mutex::new(None);
+/// The title templates (lobby, game) and the game being played. `{game}` in the game template
+/// stands for the game's name.
+struct Names {
+    lobby: String,
+    game_template: String,
+    game: Option<String>,
+}
 
-/// Names the window after the game (`None`: no game, back to "Luna : Roblox").
+static NAMES: Mutex<Names> = Mutex::new(Names { lobby: String::new(), game_template: String::new(), game: None });
+
+fn names() -> std::sync::MutexGuard<'static, Names> {
+    NAMES.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Sets the two title templates (empty ones fall back to the defaults).
+pub(crate) fn set_templates(lobby: &str, game_template: &str) {
+    let mut n = names();
+    n.lobby = if lobby.trim().is_empty() { crate::settings::default_title_lobby() } else { lobby.trim().to_string() };
+    n.game_template = if game_template.trim().is_empty() { crate::settings::default_title_game() } else { game_template.trim().to_string() };
+}
+
+/// Names the window after the game (`None`: no game joined, the lobby title).
 pub(crate) fn set_game(name: Option<String>) {
-    *GAME.lock().unwrap_or_else(|e| e.into_inner()) = name;
+    names().game = name;
 }
 
 /// What the window should be called right now.
 pub(crate) fn desired_title() -> String {
-    match GAME.lock().unwrap_or_else(|e| e.into_inner()).as_deref().map(str::trim) {
-        Some(name) if !name.is_empty() => format!("Luna : {name}"),
-        _ => DEFAULT_TITLE.to_string(),
+    let n = names();
+    let lobby = if n.lobby.is_empty() { crate::settings::default_title_lobby() } else { n.lobby.clone() };
+    let template = if n.game_template.is_empty() { crate::settings::default_title_game() } else { n.game_template.clone() };
+    match n.game.as_deref().map(str::trim) {
+        Some(name) if !name.is_empty() => template.replace("{game}", name),
+        _ => lobby,
     }
 }
 
-/// Whether a window with this title is Roblox's own (or one Luna already renamed): only those
-/// are ever renamed, so no other window of the process is touched.
+/// Whether `current` is a title this module could have set from `template` (`{game}` may be
+/// anything).
+fn fits_template(template: &str, current: &str) -> bool {
+    match template.split_once("{game}") {
+        Some((prefix, suffix)) => {
+            current.len() >= prefix.len() + suffix.len() && current.starts_with(prefix) && current.ends_with(suffix)
+        }
+        None => current == template,
+    }
+}
+
+/// Whether a window with this title is Roblox's own (still "Roblox") or one Luna already
+/// renamed: only those are ever renamed, so no other window of the process is touched.
 pub(crate) fn is_renamable(current: &str) -> bool {
-    current == "Roblox" || current.starts_with("Luna : ")
+    if current == "Roblox" || current.starts_with("Luna : ") {
+        return true;
+    }
+    let n = names();
+    let lobby = if n.lobby.is_empty() { crate::settings::default_title_lobby() } else { n.lobby.clone() };
+    let template = if n.game_template.is_empty() { crate::settings::default_title_game() } else { n.game_template.clone() };
+    !current.is_empty() && (current == lobby || fits_template(&template, current))
 }
 
 /// Luna's icon as the two bitmaps `CreateIcon` wants for a 32-bit icon: the AND mask (the
@@ -67,6 +104,7 @@ mod sys {
         fn IsWindowVisible(hwnd: Hwnd) -> i32;
         fn GetWindowTextW(hwnd: Hwnd, text: *mut u16, max: i32) -> i32;
         fn SendMessageTimeoutW(hwnd: Hwnd, msg: u32, wparam: usize, lparam: isize, flags: u32, timeout_ms: u32, result: *mut usize) -> isize;
+        fn SetClassLongPtrW(hwnd: Hwnd, index: i32, value: isize) -> usize;
         fn CreateIcon(instance: *mut c_void, width: i32, height: i32, planes: u8, bits: u8, and_bits: *const u8, xor_bits: *const u8) -> *mut c_void;
     }
 
@@ -114,9 +152,19 @@ mod sys {
         unsafe { CreateIcon(std::ptr::null_mut(), size, size, 1, 32, and_mask.as_ptr(), bgra.as_ptr()) as usize }
     }
 
+    const GCLP_HICON: i32 = -14;
+    const GCLP_HICONSM: i32 = -34;
+
     pub fn set_icons(hwnd: usize, big: usize, small: usize) {
         let mut result = 0usize;
         unsafe {
+            // the window's class carries an icon too, which some programs read instead
+            if big != 0 {
+                SetClassLongPtrW(hwnd as Hwnd, GCLP_HICON, big as isize);
+            }
+            if small != 0 {
+                SetClassLongPtrW(hwnd as Hwnd, GCLP_HICONSM, small as isize);
+            }
             if big != 0 {
                 SendMessageTimeoutW(hwnd as Hwnd, WM_SETICON, ICON_BIG, big as isize, SMTO_ABORTIFHUNG, 300, &mut result);
             }
@@ -134,11 +182,25 @@ pub(crate) struct Branding {
     small: usize,
     icons_made: bool,
     done: HashSet<usize>,
+    /// Every Roblox player process (the one Luna started may hand over to another).
+    pids: Vec<u32>,
+    pids_read: Option<std::time::Instant>,
+    system: sysinfo::System,
+    ticks: u32,
 }
 
 impl Branding {
     pub(crate) fn new() -> Self {
-        Branding { big: 0, small: 0, icons_made: false, done: HashSet::new() }
+        Branding {
+            big: 0,
+            small: 0,
+            icons_made: false,
+            done: HashSet::new(),
+            pids: Vec::new(),
+            pids_read: None,
+            system: sysinfo::System::new(),
+            ticks: 0,
+        }
     }
 
     #[cfg(windows)]
@@ -156,27 +218,51 @@ impl Branding {
         }
     }
 
+    /// The ids of the Roblox player processes, looked up again every three seconds.
+    fn player_pids(&mut self, started: u32) -> Vec<u32> {
+        let stale = self.pids_read.map_or(true, |t| t.elapsed() >= std::time::Duration::from_secs(3));
+        if stale {
+            self.system.refresh_all();
+            self.pids = self
+                .system
+                .processes_by_exact_name(std::ffi::OsStr::new("RobloxPlayerBeta.exe"))
+                .map(|p| p.pid().as_u32())
+                .collect();
+            self.pids_read = Some(std::time::Instant::now());
+        }
+        let mut all = self.pids.clone();
+        if !all.contains(&started) {
+            all.push(started);
+        }
+        all
+    }
+
     #[cfg(windows)]
-    pub(crate) fn tick(&mut self, pid: u32) {
+    pub(crate) fn tick(&mut self, started: u32, rename_title: bool) {
         let wanted = desired_title();
-        for hwnd in sys::windows_of(pid) {
-            let current = sys::title(hwnd);
-            if !is_renamable(&current) {
-                continue;
-            }
-            if current != wanted {
-                sys::set_title(hwnd, &wanted);
-            }
-            if self.done.insert(hwnd) {
-                self.make_icons();
-                sys::set_icons(hwnd, self.big, self.small);
+        self.ticks = self.ticks.wrapping_add(1);
+        for pid in self.player_pids(started) {
+            for hwnd in sys::windows_of(pid) {
+                let current = sys::title(hwnd);
+                if !is_renamable(&current) {
+                    continue;
+                }
+                if rename_title && current != wanted {
+                    sys::set_title(hwnd, &wanted);
+                }
+                // the icon is set once per window, and again now and then in case Roblox took it back
+                if self.done.insert(hwnd) || self.ticks % 20 == 0 {
+                    self.make_icons();
+                    sys::set_icons(hwnd, self.big, self.small);
+                }
             }
         }
     }
 
     #[cfg(not(windows))]
-    pub(crate) fn tick(&mut self, _pid: u32) {
-        let _ = (&self.big, &self.small, &self.icons_made, &self.done);
+    pub(crate) fn tick(&mut self, started: u32, rename_title: bool) {
+        let _ = (&self.big, &self.small, &self.icons_made, &self.done, rename_title);
+        let _ = self.player_pids(started);
     }
 }
 
@@ -184,25 +270,44 @@ impl Branding {
 mod tests {
     use super::*;
 
+    /// The names are one shared piece of state: tests that change them take turns.
+    static TAKE_TURNS: Mutex<()> = Mutex::new(());
+
     #[test]
     fn the_title_follows_the_game() {
+        let _turn = TAKE_TURNS.lock().unwrap_or_else(|e| e.into_inner());
+        set_templates("", "");
         set_game(None);
-        assert_eq!(desired_title(), "Luna : Roblox");
+        assert_eq!(desired_title(), "Roblox playing on Luna");
         set_game(Some("  [🌍] RIVALS ".to_string()));
         assert_eq!(desired_title(), "Luna : [🌍] RIVALS");
         set_game(Some("   ".to_string()));
-        assert_eq!(desired_title(), "Luna : Roblox");
+        assert_eq!(desired_title(), "Roblox playing on Luna");
+        // the templates are the person's to choose
+        set_templates("Roblox (Luna)", "{game} - Luna");
+        set_game(Some("RIVALS".to_string()));
+        assert_eq!(desired_title(), "RIVALS - Luna");
         set_game(None);
+        assert_eq!(desired_title(), "Roblox (Luna)");
+        set_templates("", "");
     }
 
     #[test]
     fn only_robloxs_own_windows_are_renamed() {
+        let _turn = TAKE_TURNS.lock().unwrap_or_else(|e| e.into_inner());
+        set_templates("", "");
         assert!(is_renamable("Roblox"));
+        assert!(is_renamable("Roblox playing on Luna"));
         assert!(is_renamable("Luna : Roblox"));
         assert!(is_renamable("Luna : RIVALS"));
         assert!(!is_renamable("Roblox Crash Handler"));
         assert!(!is_renamable(""));
         assert!(!is_renamable("Notepad"));
+        set_templates("Roblox (Luna)", "{game} - Luna");
+        assert!(is_renamable("RIVALS - Luna"));
+        assert!(is_renamable("Roblox (Luna)"));
+        assert!(!is_renamable("RIVALS"));
+        set_templates("", "");
     }
 
     #[test]
