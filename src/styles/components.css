@@ -1161,3 +1161,7 @@
 /* the groups of the Advanced panel */
 .adv-group { margin: 22px 0 4px; padding-top: 14px; border-top: 1px solid var(--line); }
 .adv-group:first-of-type { margin-top: 10px; padding-top: 0; border-top: none; }
+
+/* ---- DarkTexturesPanel.tsx ---- */
+        .dark-textures-actions { align-items: stretch; }
+        .dark-textures-actions .apply-btn--full { flex: 1; width: auto; margin-top: 0; }

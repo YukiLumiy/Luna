@@ -5,6 +5,8 @@ mod activity;
 mod appearance;
 mod bootstrap;
 mod cache;
+mod dark_pack;
+mod dark_textures;
 mod fflag_presets;
 mod fflags;
 mod launch;
@@ -70,6 +72,9 @@ fn main() {
             appearance::install_sky_preset,
             appearance::get_appearance_state,
             appearance::reset_appearance,
+            dark_textures::get_dark_textures_state,
+            dark_textures::apply_dark_textures,
+            dark_textures::restore_original_textures,
             user_sky::list_user_sky_presets,
             user_sky::save_user_sky_preset,
             user_sky::apply_user_sky_preset,

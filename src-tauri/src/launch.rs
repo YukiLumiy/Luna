@@ -132,6 +132,17 @@ pub(crate) async fn launch_roblox(
     app_handle: &AppHandle,
     passthrough_args: Vec<String>,
 ) -> Result<LaunchResult, String> {
+    // Applying or removing the dark textures rewrites the same files a launch sets up, and
+    // takes a few seconds: a launch that comes in meanwhile waits for it instead of failing.
+    for _ in 0..240 {
+        if !crate::dark_textures::is_busy() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(500)).await;
+    }
+    if crate::dark_textures::is_busy() {
+        return Err("The dark textures are still being changed — try again in a moment".to_string());
+    }
     if STARTING.swap(true, Ordering::SeqCst) {
         return Err(ALREADY_STARTING.to_string());
     }

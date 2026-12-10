@@ -5,6 +5,7 @@ import { useT, type Key } from "../i18n";
 import { useArmed } from "../useArmed";
 import { useOutsideDismiss } from "../useOutsideDismiss";
 import { StatusLine } from "./StatusLine";
+import { DarkTexturesPanel } from "./DarkTexturesPanel";
 
 type FaceKey = "up" | "dn" | "ft" | "bk" | "lf" | "rt";
 
@@ -558,6 +559,7 @@ export function AppearanceSection({ onApplied, syncKey = 0 }: AppearanceSectionP
         </div>
       </section>
 
+      <DarkTexturesPanel onApplied={onApplied} syncKey={syncKey} />
     </div>
   );
 }

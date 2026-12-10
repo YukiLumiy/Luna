@@ -120,6 +120,36 @@ pub(crate) fn walk_files(dir: &Path) -> Result<Vec<PathBuf>, String> {
     Ok(files)
 }
 
+/// Puts one mod file over its stock counterpart, backing the stock file up the first time.
+fn apply_one(
+    version_folder: &Path,
+    backups: &Path,
+    relative: &str,
+    source: &Path,
+    created_now: &mut HashSet<String>,
+) -> Result<(), String> {
+    let target = version_folder.join(relative);
+    let backup_file = backups.join(relative);
+
+    if !backup_file.is_file() && target.is_file() {
+        // Only a file Luna didn't write itself is stock content worth keeping.
+        if !created_now.contains(relative) {
+            if let Some(parent) = backup_file.parent() {
+                fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+            }
+            fs::copy(&target, &backup_file).map_err(|e| e.to_string())?;
+        }
+    } else if !backup_file.is_file() && !target.is_file() {
+        created_now.insert(relative.to_string());
+    }
+
+    if let Some(parent) = target.parent() {
+        fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    }
+    fs::copy(source, &target).map_err(|e| e.to_string())?;
+    Ok(())
+}
+
 /// Overlays every enabled mod profile onto the version folder, backing up
 /// any stock file the first time it's touched, and restoring stock files
 /// for any previously-active path that's no longer covered by an enabled
@@ -130,12 +160,20 @@ pub(crate) fn sync_mods(
     version_folder: &Path,
 ) -> Result<(usize, usize), String> {
     let profiles = enabled_mod_profiles(app_handle)?;
+    sync_profiles(&profiles, version_folder)
+}
+
+/// `sync_mods` for an explicit list of profile folders (in priority order).
+pub(crate) fn sync_profiles(
+    profiles: &[PathBuf],
+    version_folder: &Path,
+) -> Result<(usize, usize), String> {
     let backups = backup_root(version_folder)?;
     fs::create_dir_all(&backups).map_err(|e| e.to_string())?;
 
     // relative path -> absolute source file, last profile wins on conflict
     let mut desired: Vec<(String, PathBuf)> = Vec::new();
-    for profile in &profiles {
+    for profile in profiles {
         for file in walk_files(profile)? {
             let relative = file
                 .strip_prefix(profile)
@@ -173,35 +211,30 @@ pub(crate) fn sync_mods(
         created_now.remove(relative);
     }
 
-    // Apply the currently-desired set, backing up stock files on first touch.
+    // Apply the currently-desired set, backing up stock files on first touch. If a file can't
+    // be written (it is locked, the disk is full), what was done so far is still recorded:
+    // otherwise a file Luna had just created would be mistaken for a stock file at the next
+    // sync and "restored" for good instead of removed.
     let mut files_applied = 0;
+    let mut apply_error: Option<String> = None;
     for (relative, source) in &desired {
-        let target = version_folder.join(relative);
-        let backup_file = backups.join(relative);
-
-        if !backup_file.is_file() && target.is_file() {
-            // Only a file Luna didn't write itself is stock content worth keeping.
-            if !created_now.contains(relative) {
-                if let Some(parent) = backup_file.parent() {
-                    fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-                }
-                fs::copy(&target, &backup_file).map_err(|e| e.to_string())?;
+        match apply_one(version_folder, &backups, relative, source, &mut created_now) {
+            Ok(()) => files_applied += 1,
+            Err(e) => {
+                apply_error = Some(e);
+                break;
             }
-        } else if !backup_file.is_file() && !target.is_file() {
-            created_now.insert(relative.clone());
         }
-
-        if let Some(parent) = target.parent() {
-            fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-        }
-        fs::copy(source, &target).map_err(|e| e.to_string())?;
-        files_applied += 1;
     }
 
     save_manifest(
         version_folder,
         &Manifest { active_paths: active_now, created_paths: created_now },
     )?;
+
+    if let Some(e) = apply_error {
+        return Err(e);
+    }
 
     Ok((files_applied, files_restored))
 }
@@ -284,6 +317,10 @@ pub fn list_mod_profiles(app_handle: tauri::AppHandle) -> Result<Vec<ModProfileI
             .strip_prefix(DISABLED_PREFIX)
             .unwrap_or(&folder_name)
             .to_string();
+        // the Dark textures panel owns this one
+        if display_name == crate::dark_textures::PROFILE {
+            continue;
+        }
         let file_count = walk_files(&path)?.len();
 
         profiles.push(ModProfileInfo {
