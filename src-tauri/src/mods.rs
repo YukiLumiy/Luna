@@ -39,6 +39,48 @@ pub(crate) fn manifest_path(version_folder: &Path) -> Result<PathBuf, String> {
     Ok(luna_state_dir()?.join(format!("manifest-{name}.json")))
 }
 
+/// Drops what Luna remembers about a Roblox version folder (its manifest and the backups of
+/// the stock files it replaced). Called when that folder is gone: the records of a version
+/// that no longer exists would otherwise stay on disk for good — with textures, tens of MB
+/// for every Roblox update.
+pub(crate) fn forget_version(name: &str) {
+    if let Ok(state) = luna_state_dir() {
+        let _ = fs::remove_file(state.join(format!("manifest-{name}.json")));
+        let _ = fs::remove_dir_all(state.join("backups").join(name));
+    }
+}
+
+/// `forget_version` for every version Luna has records of but that is not in `present`.
+/// Only ever drops records of folders that are missing: a record of a folder that exists
+/// is what lets Luna put its stock files back.
+pub(crate) fn forget_missing_versions(present: &HashSet<String>) {
+    let Ok(state) = luna_state_dir() else { return };
+    let mut gone: Vec<String> = Vec::new();
+    if let Ok(entries) = fs::read_dir(&state) {
+        for entry in entries.flatten() {
+            let file = entry.file_name().to_string_lossy().to_string();
+            if let Some(name) = file.strip_prefix("manifest-").and_then(|n| n.strip_suffix(".json")) {
+                if !present.contains(name) {
+                    gone.push(name.to_string());
+                }
+            }
+        }
+    }
+    if let Ok(entries) = fs::read_dir(state.join("backups")) {
+        for entry in entries.flatten() {
+            if entry.path().is_dir() {
+                let name = entry.file_name().to_string_lossy().to_string();
+                if !present.contains(&name) {
+                    gone.push(name);
+                }
+            }
+        }
+    }
+    for name in gone {
+        forget_version(&name);
+    }
+}
+
 pub(crate) fn backup_root(version_folder: &Path) -> Result<PathBuf, String> {
     let name = version_folder
         .file_name()

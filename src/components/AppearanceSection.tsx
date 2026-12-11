@@ -31,6 +31,9 @@ interface SkyPreset {
 }
 
 // Thumbnails of the built-in templates, bundled with the app.
+/** How many skyboxes can be saved: three rows of four. The same number is enforced in user_sky.rs. */
+const MAX_MINE = 12;
+
 const presetThumbs = import.meta.glob("../assets/sky-presets/*.jpg", {
   eager: true,
   query: "?url",
@@ -245,9 +248,14 @@ export function AppearanceSection({ onApplied, syncKey = 0 }: AppearanceSectionP
     }
   }
 
+  // A name that is already saved can always be saved over; a new one needs a free slot.
+  const mineIsFull =
+    mine.length >= MAX_MINE &&
+    !mine.some((p) => p.name.toLowerCase() === mineName.trim().toLowerCase());
+
   async function saveMine() {
     const name = mineName.trim();
-    if (!name) return;
+    if (!name || mineIsFull) return;
     setSkyBusy(true);
     setSkyStatus(null);
     try {
@@ -456,7 +464,12 @@ export function AppearanceSection({ onApplied, syncKey = 0 }: AppearanceSectionP
         )}
 
         <div className="sky-mine">
-          <h4 className="sky-mine-title">{t("sky.mine")}</h4>
+          <h4 className="sky-mine-title">
+            {t("sky.mine")}
+            <span className="sky-mine-count">
+              {mine.length}/{MAX_MINE}
+            </span>
+          </h4>
           <p className="appearance-hint">{t("sky.mineHint")}</p>
           <div className="appearance-row">
             <input
@@ -473,28 +486,31 @@ export function AppearanceSection({ onApplied, syncKey = 0 }: AppearanceSectionP
             <button
               className="apply-btn"
               onClick={saveMine}
-              disabled={skyBusy || !mineName.trim() || (!anySkyPending && !anySkyApplied)}
+              disabled={skyBusy || !mineName.trim() || mineIsFull || (!anySkyPending && !anySkyApplied)}
             >
               {t("common.save")}
             </button>
           </div>
+          {mineIsFull && <p className="appearance-hint sky-mine-full">{t("sky.mineFull", { max: MAX_MINE })}</p>}
           {mine.length === 0 ? (
             <p className="appearance-hint sky-mine-empty">{t("sky.mineEmpty")}</p>
           ) : (
-            <div className="sky-mine-list">
+            <div className="sky-templates-grid sky-mine-grid">
               {mine.map((p) => {
                 const label = `my:${p.name}`;
                 const on = p.faces.length > 0 && p.faces.every((k) => appliedSkyFaces[k] === label);
                 const armed = armedDelete === p.name;
                 const editing = renaming === p.name;
-                return (
-                  <div key={p.name} className={`sky-mine-item ${on ? "sky-mine-item--on" : ""}`}>
-                    {p.thumb ? (
-                      <img className="sky-mine-thumb" src={p.thumb} alt="" draggable={false} />
-                    ) : (
-                      <span className="sky-mine-thumb sky-mine-noimg" aria-hidden />
-                    )}
-                    {editing ? (
+
+                // Renaming needs room for a text box: that tile takes the whole row meanwhile.
+                if (editing) {
+                  return (
+                    <div key={p.name} className="sky-mine-item sky-mine-item--editing">
+                      {p.thumb ? (
+                        <img className="sky-mine-thumb" src={p.thumb} alt="" draggable={false} />
+                      ) : (
+                        <span className="sky-mine-thumb sky-mine-noimg" aria-hidden />
+                      )}
                       <input
                         className="flag-input sky-mine-rename"
                         data-editing="true"
@@ -509,48 +525,52 @@ export function AppearanceSection({ onApplied, syncKey = 0 }: AppearanceSectionP
                           if (e.key === "Escape") setRenaming(null);
                         }}
                       />
-                    ) : (
-                      <button
-                        className="sky-mine-apply"
-                        onClick={() => applyMine(p)}
-                        aria-busy={skyBusy}
-                        title={t("sky.mineTitle", { name: p.name })}
-                      >
-                        <span className="sky-mine-name">{p.name}</span>
-                        {!armed && <span className="sky-mine-count">{p.faces.length}/6</span>}
+                      <button className="icon-btn" data-editing="true" aria-label={t("common.save")} title={t("common.save")} onClick={() => commitRenameMine(p.name)}>
+                        <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3.2 3.2L13 4.8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
                       </button>
-                    )}
-                    {editing ? (
-                      <>
-                        <button className="icon-btn" data-editing="true" aria-label={t("common.save")} title={t("common.save")} onClick={() => commitRenameMine(p.name)}>
-                          <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3.2 3.2L13 4.8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                      <button className="icon-btn" data-editing="true" aria-label={t("common.cancel")} title={t("common.cancel")} onClick={() => setRenaming(null)}>
+                        <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+                      </button>
+                    </div>
+                  );
+                }
+
+                return (
+                  <div key={p.name} className={`sky-mine-tile ${armed ? "sky-mine-tile--armed" : ""}`}>
+                    <button
+                      className={`sky-template ${on ? "sky-template--on" : ""}`}
+                      onClick={() => applyMine(p)}
+                      aria-busy={skyBusy}
+                      title={t("sky.mineTitle", { name: p.name })}
+                    >
+                      {p.thumb ? (
+                        <img src={p.thumb} alt="" draggable={false} />
+                      ) : (
+                        <span className="sky-mine-noimg sky-mine-noimg--tile" aria-hidden />
+                      )}
+                      <span>{p.name}</span>
+                    </button>
+                    {p.faces.length < 6 && <span className="sky-mine-badge">{p.faces.length}/6</span>}
+                    <div className="sky-mine-tools">
+                      {!armed && (
+                        <button className="icon-btn" aria-label={t("sky.rename", { name: p.name })} title={t("common.rename")} onClick={() => startRenameMine(p.name)}>
+                          <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M10.5 3.2l2.3 2.3M2.8 13.2l.5-2.9 7.2-7.1 2.3 2.3-7.1 7.2-2.9.5z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" strokeLinecap="round" /></svg>
                         </button>
-                        <button className="icon-btn" data-editing="true" aria-label={t("common.cancel")} title={t("common.cancel")} onClick={() => setRenaming(null)}>
-                          <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        {!armed && (
-                          <button className="icon-btn" aria-label={t("sky.rename", { name: p.name })} title={t("common.rename")} onClick={() => startRenameMine(p.name)}>
-                            <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M10.5 3.2l2.3 2.3M2.8 13.2l.5-2.9 7.2-7.1 2.3 2.3-7.1 7.2-2.9.5z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" strokeLinecap="round" /></svg>
-                          </button>
+                      )}
+                      <button
+                        className={`icon-btn ${armed ? "icon-btn--danger" : ""}`}
+                        data-armed={armed}
+                        onClick={() => deleteMine(p.name)}
+                        title={armed ? undefined : t("sky.mineDelete", { name: p.name })}
+                        aria-label={t("sky.mineDelete", { name: p.name })}
+                      >
+                        {armed ? (
+                          <span className="icon-btn-text">{t("profiles.deleteConfirm")}</span>
+                        ) : (
+                          <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
                         )}
-                        <button
-                          className={`icon-btn ${armed ? "icon-btn--danger" : ""}`}
-                          data-armed={armed}
-                          onClick={() => deleteMine(p.name)}
-                          title={armed ? undefined : t("sky.mineDelete", { name: p.name })}
-                          aria-label={t("sky.mineDelete", { name: p.name })}
-                        >
-                          {armed ? (
-                            <span className="icon-btn-text">{t("profiles.deleteConfirm")}</span>
-                          ) : (
-                            <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
-                          )}
-                        </button>
-                      </>
-                    )}
+                      </button>
+                    </div>
                   </div>
                 );
               })}

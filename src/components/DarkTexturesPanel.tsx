@@ -4,6 +4,14 @@ import { useT } from "../i18n";
 import { errText } from "../api";
 import { StatusLine } from "./StatusLine";
 
+// What the dark set looks like: tiles lit from the textures' own relief maps, bundled with the app.
+const tileUrls = import.meta.glob("../assets/dark-textures/*.jpg", {
+  eager: true,
+  query: "?url",
+  import: "default",
+}) as Record<string, string>;
+const TILES = ["brick", "cobblestone", "woodplanks", "grass", "sand"];
+
 interface DarkTexturesState {
   applied: boolean;
 }
@@ -78,7 +86,7 @@ export function DarkTexturesPanel({ onApplied, syncKey = 0 }: DarkTexturesPanelP
   }
 
   return (
-    <section className="appearance-block dark-textures">
+    <section className="appearance-block dark-textures" aria-busy={busy !== null}>
       <h3>{t("dark.heading")}</h3>
       <div className={`server-card ${applied ? "server-card--live" : ""}`}>
         <span className="server-card-head">{t("dark.label")}</span>
@@ -92,6 +100,12 @@ export function DarkTexturesPanel({ onApplied, syncKey = 0 }: DarkTexturesPanelP
           </span>
           <span className="server-chip server-chip--dim">{t("dark.chipSky")}</span>
         </div>
+        <div className={`dark-tiles ${applied ? "dark-tiles--on" : ""}`} aria-hidden>
+          {TILES.map((name) => (
+            <img key={name} src={tileUrls[`../assets/dark-textures/${name}.jpg`]} alt="" draggable={false} />
+          ))}
+        </div>
+        <span className="dark-tiles-caption">{t("dark.reference")}</span>
         <p className="appearance-hint version-card-note">{t("dark.hint")}</p>
         <div className="appearance-row dark-textures-actions">
           <button

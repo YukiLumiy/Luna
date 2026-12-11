@@ -954,18 +954,11 @@
 /* ---- AppearanceSection.tsx: My skyboxes ---- */
 .sky-mine { margin-top: 16px; }
 .sky-mine-title { margin: 0 0 2px; font-family: var(--font-display); font-size: 12.5px; font-weight: 700; }
-.sky-mine-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
 .sky-mine-item { display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 4px; border: 1px solid var(--line-strong); border-radius: 13px; background: var(--bg-canvas); }
-.sky-mine-item--on { border-color: var(--ember); }
-.sky-mine-apply { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; align-self: stretch; padding: 0; border: none; background: transparent; color: var(--ink-muted); text-align: left; font-size: 12.5px; font-weight: 600; }
-.sky-mine-apply:hover:not(:disabled) { color: var(--ink); }
-.sky-mine-item--on .sky-mine-apply { color: var(--ember-text); }
 .sky-mine-thumb { flex: none; width: 38px; height: 38px; border-radius: 10px; object-fit: cover; }
 .sky-mine-rename { flex: 1; min-width: 0; height: 32px; padding: 0 10px; }
 .sky-mine-noimg { background: linear-gradient(160deg, var(--sky-top), var(--horizon)); }
-.sky-mine-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sky-mine-count { flex: none; font-size: 10.5px; font-weight: 600; color: var(--ink-faint); }
-.sky-mine-empty { margin: 10px 0 0; }
+.sky-mine-empty { margin: 14px 0 0; }
 
 /* ---- TooltipLayer.tsx: Luna's own tooltip ---- */
 .luna-tip {
@@ -1165,3 +1158,76 @@
 /* ---- DarkTexturesPanel.tsx ---- */
         .dark-textures-actions { align-items: stretch; }
         .dark-textures-actions .apply-btn--full { flex: 1; width: auto; margin-top: 0; }
+        .dark-tiles { display: flex; gap: 6px; margin: 14px 0 2px; }
+        .dark-tiles img {
+          flex: 1; min-width: 0; aspect-ratio: 1; object-fit: cover; display: block;
+          border-radius: 10px; border: 1px solid var(--line-strong);
+          opacity: 0.5; filter: saturate(0.4);
+          transition: opacity 320ms ease, filter 320ms ease, border-color 320ms ease, transform 320ms cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .dark-tiles-caption { display: block; margin: 6px 0 2px; font-size: 10.5px; color: var(--ink-faint); }
+        .dark-tiles--on img { opacity: 1; filter: none; border-color: color-mix(in srgb, var(--ember) 55%, var(--line-strong)); }
+        .dark-tiles--on img:nth-child(odd) { transform: translateY(-1px); }
+
+/* ---- SettingsNav.tsx ---- */
+        .settings-anchor { display: block; height: 0; scroll-margin-top: 54px; }
+        .settings-nav {
+          position: sticky; top: 0; z-index: 4;
+          margin: 0 -20px 6px; padding: 6px 20px 10px;
+          background: linear-gradient(to bottom, var(--bg-canvas) 70%, color-mix(in srgb, var(--bg-canvas) 0%, transparent));
+        }
+        .settings-nav-row {
+          display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px 10px;
+          margin: 0 -10px;
+          -webkit-mask-image: linear-gradient(to right, transparent 0, #000 10px, #000 calc(100% - 30px), transparent 100%);
+          mask-image: linear-gradient(to right, transparent 0, #000 10px, #000 calc(100% - 30px), transparent 100%);
+        }
+        .settings-nav-row::-webkit-scrollbar { display: none; }
+        .settings-chip {
+          flex: none; border: 1px solid var(--line-strong); background: var(--bg-surface);
+          color: var(--ink-muted); font-size: 11.5px; font-weight: 600; letter-spacing: 0.01em;
+          padding: 5px 12px; border-radius: 999px;
+          transition: color 140ms ease, border-color 140ms ease, background 140ms ease, transform 140ms ease;
+        }
+        .settings-chip:hover { color: var(--ink); border-color: var(--ink-muted); }
+        .settings-chip:active { transform: scale(0.96); }
+        .settings-chip--on {
+          color: var(--ink); border-color: var(--ember);
+          background: color-mix(in srgb, var(--ember) 20%, var(--bg-surface));
+        }
+/* at most 12 (three rows of four): no inner scrolling, and room above for the pictures' outline */
+.sky-mine-grid {
+  margin-top: 18px; padding: 3px; max-height: none; overflow: visible;
+  -webkit-mask-image: none; mask-image: none;
+}
+.sky-mine-count { margin-left: 8px; font-size: 11px; font-weight: 600; color: var(--ink-faint); }
+.sky-mine-full { margin: 8px 0 0; }
+.sky-mine-item--editing { grid-column: 1 / -1; }
+.sky-mine-tile { position: relative; min-width: 0; display: flex; flex-direction: column; }
+.sky-mine-tile .sky-template { width: 100%; }
+.sky-mine-noimg--tile {
+  width: 100%; aspect-ratio: 1; border-radius: 13px; display: block;
+  outline: 2px solid transparent; outline-offset: 1px;
+  background: linear-gradient(160deg, var(--sky-top), var(--horizon));
+}
+.sky-mine-tile .sky-template--on .sky-mine-noimg--tile { outline-color: var(--ember); }
+.sky-mine-badge {
+  position: absolute; left: 5px; top: 5px; padding: 1px 6px; border-radius: 999px;
+  font-size: 9.5px; font-weight: 700; color: var(--ink); pointer-events: none;
+  background: color-mix(in srgb, var(--bg-canvas) 70%, transparent); backdrop-filter: blur(6px);
+}
+/* rename / delete sit on the picture's corner and show up when the tile is pointed at */
+.sky-mine-tools {
+  position: absolute; right: 4px; top: 4px; display: flex; gap: 2px;
+  opacity: 0; transform: translateY(-2px); pointer-events: none;
+  transition: opacity 140ms ease, transform 140ms ease;
+}
+.sky-mine-tile:hover .sky-mine-tools,
+.sky-mine-tile:focus-within .sky-mine-tools,
+.sky-mine-tile--armed .sky-mine-tools { opacity: 1; transform: none; pointer-events: auto; }
+.sky-mine-tools .icon-btn {
+  min-width: 22px; width: 22px; height: 22px; padding: 0 3px; border-radius: 8px; color: var(--ink);
+  background: color-mix(in srgb, var(--bg-canvas) 72%, transparent); backdrop-filter: blur(6px);
+}
+.sky-mine-tools .icon-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--bg-canvas) 92%, transparent); }
+.sky-mine-tools .icon-btn--danger { width: auto; color: var(--danger); }

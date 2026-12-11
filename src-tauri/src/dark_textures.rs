@@ -79,16 +79,25 @@ pub fn get_dark_textures_state(app_handle: AppHandle) -> Result<DarkTexturesStat
     Ok(DarkTexturesState { applied: root.join(PROFILE).is_dir() })
 }
 
-/// Refuses while Roblox is running or starting: it has the texture files open, and a launch
-/// rewrites the same files.
-fn ensure_idle(action: &str) -> Result<(), String> {
+/// Refuses only while a launch is under way (it rewrites the same files). A Roblox that merely
+/// sits in the tray after its game was closed does not stop anything: the texture files are
+/// only a problem if Roblox really has them open, and that shows up as a write error (see
+/// `explain`).
+fn ensure_idle() -> Result<(), String> {
     if crate::launch::is_starting() {
         return Err("Roblox is starting — try again in a moment".to_string());
     }
-    if let Some(message) = crate::cache::running_message(action) {
-        return Err(message);
-    }
     Ok(())
+}
+
+/// A write error, with — if Roblox is still running — what to do about it.
+fn explain(error: String) -> String {
+    match crate::cache::running_roblox(&mut sysinfo::System::new()) {
+        Some((pid, _)) => format!(
+            "{error}. Roblox is still running in the background (RobloxPlayerBeta.exe, PID {pid}) and may be holding the texture files: quit it from its tray icon, or end that process in Task Manager, then try again."
+        ),
+        None => error,
+    }
 }
 
 /// Moves a folder; across volumes (or when the system refuses to rename) it is copied.
@@ -127,7 +136,7 @@ fn staging_dir() -> Result<std::path::PathBuf, String> {
 
 fn apply_blocking(app: &AppHandle) -> Result<DarkOutcome, String> {
     let _guard = BusyGuard::take()?;
-    ensure_idle("apply the dark textures")?;
+    ensure_idle()?;
 
     let root = mods_root(app)?;
     // Unpacked next to the mods first and moved in whole, so a failed unpack can never leave
@@ -152,7 +161,7 @@ fn apply_blocking(app: &AppHandle) -> Result<DarkOutcome, String> {
     match latest_version_folder() {
         Ok(version_folder) => {
             sync_mods(app, &version_folder)
-                .map_err(|e| format!("The dark textures are saved but could not be placed yet ({e}). They will be placed at the next launch."))?;
+                .map_err(|e| format!("The dark textures are saved but could not be placed yet: {}. They are placed at the next launch.", explain(e)))?;
             Ok(DarkOutcome { files, placed_now: true })
         }
         Err(_) => Ok(DarkOutcome { files, placed_now: false }),
@@ -161,7 +170,7 @@ fn apply_blocking(app: &AppHandle) -> Result<DarkOutcome, String> {
 
 fn restore_blocking(app: &AppHandle) -> Result<DarkOutcome, String> {
     let _guard = BusyGuard::take()?;
-    ensure_idle("restore the textures")?;
+    ensure_idle()?;
 
     let root = mods_root(app)?;
     if let Ok(staging) = staging_dir() {
@@ -180,7 +189,7 @@ fn restore_blocking(app: &AppHandle) -> Result<DarkOutcome, String> {
     match latest_version_folder() {
         Ok(version_folder) => {
             let (_, restored) = sync_mods(app, &version_folder).map_err(|e| {
-                format!("Couldn't put every original texture back ({e}). Try again; whatever is left is also removed at the next launch.")
+                format!("Couldn't put every original texture back: {}. Try again; whatever is left is also removed at the next launch.", explain(e))
             })?;
             Ok(DarkOutcome { files: restored, placed_now: true })
         }
@@ -290,6 +299,19 @@ mod tests {
             let text = fs::read_to_string(&file).unwrap_or_default();
             assert!(!text.starts_with("dark-"), "dark file left behind: {}", file.display());
         }
+
+        // Records of a Roblox version that is gone are swept; those of a version that is still
+        // there are never touched.
+        let state = local.join("Luna").join("state");
+        write(&state.join("manifest-version-gone.json"), "{}");
+        write(&state.join("backups/version-gone/PlatformContent/pc/textures/x.dds"), "stock");
+        assert!(state.join("manifest-version-test.json").is_file());
+        let present: std::collections::HashSet<String> = ["version-test".to_string()].into();
+        crate::mods::forget_missing_versions(&present);
+        assert!(!state.join("manifest-version-gone.json").exists());
+        assert!(!state.join("backups/version-gone").exists());
+        assert!(state.join("manifest-version-test.json").is_file(), "a present version keeps its record");
+
         let _ = fs::remove_dir_all(&base);
     }
 }

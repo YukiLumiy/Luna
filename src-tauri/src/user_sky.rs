@@ -11,7 +11,7 @@ use serde::Serialize;
 use crate::mods::{ensure_profile_writable, mods_root, validate_profile_name};
 use crate::paths::luna_state_dir;
 use crate::settings::{get_settings, update_settings};
-use crate::sky::{decode_bc1_dds, encode_sky_face, SKY_DIRS};
+use crate::sky::{decode_bc1_dds, decode_raw_dds, encode_sky_face, SKY_DIRS};
 use crate::sky_presets::FACE_KEYS;
 
 fn presets_root() -> Result<PathBuf, String> {
@@ -51,6 +51,22 @@ fn face_file(dir: &Path, key: &str) -> PathBuf {
 /// it get their preview made again the next time the list is read.
 const THUMB_MARK: &str = "thumb.v2";
 
+/// How many skyboxes a person can keep. The list is shown as a grid of three rows of four.
+pub(crate) const MAX_USER_PRESETS: usize = 12;
+
+/// Reads the pixels of a face file, whatever it holds. A `.tex` is only a name: Roblox takes
+/// compressed DDS, uncompressed DDS and also plain PNG/JPEG data under it, and skyboxes
+/// that were added by hand or come from elsewhere use all of them.
+fn decode_face(bytes: &[u8]) -> Option<image::DynamicImage> {
+    if let Some(img) = decode_bc1_dds(bytes) {
+        return Some(image::DynamicImage::ImageRgb8(img));
+    }
+    if let Some(img) = decode_raw_dds(bytes) {
+        return Some(image::DynamicImage::ImageRgb8(img));
+    }
+    image::load_from_memory(bytes).ok()
+}
+
 /// The preview of a saved skybox: its front face (`ft`) when all six faces are saved; when
 /// some are missing, whichever face it has. `sources` are the image files the person picked
 /// just now (face key -> path): those are used as they are, which is sharper than the stored
@@ -64,15 +80,16 @@ fn make_thumb(dir: &Path, sources: &HashMap<String, String>) {
         if !present.contains(&key) {
             continue;
         }
+        // the file that was added (the one the person picked) first: it is the sharpest ...
         let from_source = sources
             .get(key)
-            .filter(|p| !p.to_ascii_lowercase().ends_with(".tex"))
-            .and_then(|p| image::open(p).ok())
+            .and_then(|p| fs::read(p).ok())
+            .and_then(|bytes| decode_face(&bytes))
             .map(|img| img.thumbnail(128, 128).to_rgb8());
+        // ... otherwise the face as it was stored
         let thumb = from_source.or_else(|| {
             let bytes = fs::read(face_file(dir, key)).ok()?;
-            let img = decode_bc1_dds(&bytes)?;
-            Some(image::DynamicImage::ImageRgb8(img).thumbnail(128, 128).to_rgb8())
+            decode_face(&bytes).map(|img| img.thumbnail(128, 128).to_rgb8())
         });
         if let Some(thumb) = thumb {
             if thumb.save_with_format(dir.join("thumb.jpg"), image::ImageFormat::Jpeg).is_ok() {
@@ -87,6 +104,12 @@ fn make_thumb(dir: &Path, sources: &HashMap<String, String>) {
 /// for a built-in template of the same name.
 fn applied_label(name: &str) -> String {
     format!("my:{name}")
+}
+
+fn count_user_presets(root: &Path) -> usize {
+    fs::read_dir(root)
+        .map(|entries| entries.flatten().filter(|e| e.path().is_dir()).count())
+        .unwrap_or(0)
 }
 
 fn checked_name(name: &str) -> Result<String, String> {
@@ -147,7 +170,14 @@ pub fn save_user_sky_preset(
         return Err("Pick at least one face first".into());
     }
 
-    let dir = presets_root()?.join(&name);
+    let presets = presets_root()?;
+    let dir = presets.join(&name);
+    // Saving over a name that is already there is always fine; a new name needs a free slot.
+    if !dir.is_dir() && count_user_presets(&presets) >= MAX_USER_PRESETS {
+        return Err(format!(
+            "You can keep up to {MAX_USER_PRESETS} saved skyboxes. Delete one to save another."
+        ));
+    }
     if dir.is_dir() {
         fs::remove_dir_all(&dir).map_err(|e| e.to_string())?;
     }
@@ -310,5 +340,94 @@ mod preview_tests {
         dds.extend(block);
         let img = decode_bc1_dds(&dds).expect("DXT5 is previewable");
         assert_eq!(img.get_pixel(1, 1).0, [255, 0, 0]);
+    }
+}
+
+#[cfg(test)]
+mod format_tests {
+    use super::*;
+    use std::io::Cursor;
+
+    fn png_bytes(rgb: [u8; 3]) -> Vec<u8> {
+        let img = image::DynamicImage::ImageRgb8(image::RgbImage::from_pixel(16, 16, image::Rgb(rgb)));
+        let mut out = Cursor::new(Vec::new());
+        img.write_to(&mut out, image::ImageFormat::Png).unwrap();
+        out.into_inner()
+    }
+
+    /// An uncompressed 32-bit BGRA DDS, the way many tools save one.
+    fn bgra_dds(w: u32, h: u32, rgb: [u8; 3]) -> Vec<u8> {
+        let mut b = vec![0u8; 128];
+        b[0..4].copy_from_slice(b"DDS ");
+        b[4..8].copy_from_slice(&124u32.to_le_bytes());
+        b[12..16].copy_from_slice(&h.to_le_bytes());
+        b[16..20].copy_from_slice(&w.to_le_bytes());
+        b[76..80].copy_from_slice(&32u32.to_le_bytes());
+        b[80..84].copy_from_slice(&0x41u32.to_le_bytes()); // RGB | ALPHAPIXELS
+        b[88..92].copy_from_slice(&32u32.to_le_bytes());
+        b[92..96].copy_from_slice(&0x00FF_0000u32.to_le_bytes());
+        b[96..100].copy_from_slice(&0x0000_FF00u32.to_le_bytes());
+        b[100..104].copy_from_slice(&0x0000_00FFu32.to_le_bytes());
+        b[104..108].copy_from_slice(&0xFF00_0000u32.to_le_bytes());
+        for _ in 0..(w * h) {
+            b.extend_from_slice(&[rgb[2], rgb[1], rgb[0], 255]);
+        }
+        b
+    }
+
+    fn thumb_pixel(dir: &Path) -> [u8; 3] {
+        let img = image::open(dir.join("thumb.jpg")).unwrap().to_rgb8();
+        let p = img.get_pixel(img.width() / 2, img.height() / 2);
+        [p[0], p[1], p[2]]
+    }
+
+    fn near(a: [u8; 3], b: [u8; 3]) -> bool {
+        a.iter().zip(b).all(|(x, y)| (*x as i32 - y as i32).abs() < 14)
+    }
+
+    #[test]
+    fn a_face_stored_as_png_or_raw_dds_still_gets_a_preview() {
+        let root = std::env::temp_dir().join(format!("luna-user-sky-formats-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+
+        // a ".tex" that is really PNG data
+        let png = root.join("png");
+        fs::create_dir_all(&png).unwrap();
+        fs::write(face_file(&png, "ft"), png_bytes([30, 160, 40])).unwrap();
+        make_thumb(&png, &HashMap::new());
+        assert!(near(thumb_pixel(&png), [30, 160, 40]));
+
+        // an uncompressed DDS
+        let raw = root.join("raw");
+        fs::create_dir_all(&raw).unwrap();
+        fs::write(face_file(&raw, "ft"), bgra_dds(8, 8, [200, 60, 20])).unwrap();
+        make_thumb(&raw, &HashMap::new());
+        assert!(near(thumb_pixel(&raw), [200, 60, 20]));
+
+        // the file that was picked (a .tex holding PNG) is read directly, even though what is
+        // stored is something else
+        let picked = root.join("picked");
+        fs::create_dir_all(&picked).unwrap();
+        fs::write(face_file(&picked, "ft"), b"not an image").unwrap();
+        let source = root.join("picked-face.tex");
+        fs::write(&source, png_bytes([10, 10, 240])).unwrap();
+        let mut sources = HashMap::new();
+        sources.insert("ft".to_string(), source.to_string_lossy().to_string());
+        make_thumb(&picked, &sources);
+        assert!(near(thumb_pixel(&picked), [10, 10, 240]));
+
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn the_count_of_saved_skyboxes_counts_folders_only() {
+        let root = std::env::temp_dir().join(format!("luna-user-sky-count-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(root.join("a")).unwrap();
+        fs::create_dir_all(root.join("b")).unwrap();
+        fs::write(root.join("stray.txt"), b"x").unwrap();
+        assert_eq!(count_user_presets(&root), 2);
+        assert_eq!(MAX_USER_PRESETS, 12);
+        let _ = fs::remove_dir_all(&root);
     }
 }

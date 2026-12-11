@@ -953,6 +953,26 @@ fn prune(versions: &Path, keep: &str) {
             let _ = fs::remove_dir_all(entry.path());
         }
     }
+    forget_records_of_missing_versions(versions);
+}
+
+/// Luna keeps a manifest and backups per Roblox version folder (mods.rs). Once the folder is
+/// gone they are dead weight, so they are dropped here — after a prune, i.e. while Roblox is
+/// not running. Skipped if either versions folder can't be listed: better to keep a record
+/// than to drop one whose folder is merely unreadable.
+fn forget_records_of_missing_versions(luna_versions: &Path) {
+    let mut present: std::collections::HashSet<String> = std::collections::HashSet::new();
+    let mut dirs = vec![luna_versions.to_path_buf()];
+    if let Some(legacy) = crate::paths::roblox_versions_dir() {
+        dirs.push(legacy);
+    }
+    for dir in dirs {
+        let Ok(entries) = fs::read_dir(&dir) else { return };
+        for entry in entries.flatten() {
+            present.insert(entry.file_name().to_string_lossy().to_string());
+        }
+    }
+    crate::mods::forget_missing_versions(&present);
 }
 
 /// Makes sure the wanted Roblox is installed and returns where: the version `pinned` names, or
@@ -1038,6 +1058,7 @@ pub fn reinstall_roblox() -> Result<(), String> {
             if name.starts_with("version-") || name.ends_with(".partial") || name == ".downloads" {
                 fs::remove_dir_all(entry.path())
                     .map_err(|e| format!("Couldn't remove {name}: {e}"))?;
+                crate::mods::forget_version(&name);
             }
         }
     }

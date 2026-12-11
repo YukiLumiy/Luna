@@ -12,7 +12,7 @@ interface PatchNotesProps {
 }
 
 /** Renders the release notes (a little Markdown: headings, bullets, paragraphs). */
-function Notes({ text }: { text: string }) {
+function Notes({ text, skipFirstHeading = false }: { text: string; skipFirstHeading?: boolean }) {
   const blocks: ReactNode[] = [];
   let bullets: string[] = [];
   const flush = () => {
@@ -27,8 +27,14 @@ function Notes({ text }: { text: string }) {
       bullets = [];
     }
   };
+  let skipping = skipFirstHeading;
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.trim();
+    // the window's own title already says "What's new in …": don't repeat it as the first heading
+    if (skipping && line) {
+      skipping = false;
+      if (/^#{1,6}\s+/.test(line)) continue;
+    }
     const bullet = /^[-*]\s+(.*)$/.exec(line);
     if (bullet) bullets.push(bullet[1]);
     else {
@@ -72,7 +78,7 @@ export function PatchNotes({ title, entries, onClose }: PatchNotesProps) {
           {entries.map((e) => (
             <section className="modal-entry" key={e.version}>
               {entries.length > 1 && <h4 className="modal-version">v{e.version}</h4>}
-              <Notes text={e.notes} />
+              <Notes text={e.notes} skipFirstHeading={entries.length === 1} />
             </section>
           ))}
         </div>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { ToggleSwitch } from "./ToggleSwitch";
 import { useT } from "../i18n";
@@ -12,6 +12,7 @@ import { ServerSection } from "./ServerSection";
 import { RobloxSection } from "./RobloxSection";
 import { AdvancedSection } from "./AdvancedSection";
 import { MaintenanceSection } from "./MaintenanceSection";
+import { SettingsAnchor, SettingsNav } from "./SettingsNav";
 import { useArmed } from "../useArmed";
 import { useOutsideDismiss } from "../useOutsideDismiss";
 
@@ -30,6 +31,7 @@ export function SettingsScreen({ onBack, onProfilesChanged }: SettingsScreenProp
   const t = useT();
   const [profiles, setProfiles] = useState<ModProfileInfo[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const [pending, setPending] = useState<string | null>(null);
   // Which row is being renamed / is waiting for a second click to delete.
   const [renaming, setRenaming] = useState<string | null>(null);
@@ -119,7 +121,7 @@ export function SettingsScreen({ onBack, onProfilesChanged }: SettingsScreenProp
   }
 
   return (
-    <div className="settings">
+    <div className="settings" ref={rootRef}>
       <div className="settings-header">
         <button className="back-btn" onClick={onBack} aria-label={t("common.back")}>
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
@@ -135,20 +137,29 @@ export function SettingsScreen({ onBack, onProfilesChanged }: SettingsScreenProp
         <h2>{t("settings.title")}</h2>
       </div>
 
+      <SettingsNav rootRef={rootRef} />
+
+      <SettingsAnchor id="look" />
       <AppearanceSection syncKey={appearanceKey} onApplied={refresh} />
+      <SettingsAnchor id="updates" />
       <UpdateSection />
       <RecacheSection />
+      <SettingsAnchor id="flags" />
       <FFlagPresetsSection />
       <FastFlagsSection />
       <FFlagProfilesSection />
+      <SettingsAnchor id="roblox" />
       <RobloxSection />
+      <SettingsAnchor id="server" />
       <ServerSection />
+      <SettingsAnchor id="luna" />
       <AdvancedSection />
       <MaintenanceSection />
 
+      <SettingsAnchor id="mods" />
       <div className="profiles-heading-row">
         <h3 className="section-label">{t("profiles.heading")}</h3>
-        <button className="open-folder-btn" onClick={() => invoke("open_mods_folder")}>
+        <button className="open-folder-btn" onClick={() => invoke("open_mods_folder").catch((err) => setError(String(err)))}>
           {t("profiles.openFolder")}
         </button>
       </div>

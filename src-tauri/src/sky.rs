@@ -106,6 +106,49 @@ pub(crate) fn profiles_with_sky(root: &Path) -> Vec<String> {
     names
 }
 
+/// Reads an uncompressed DDS (24 or 32 bits per pixel, with colour masks) for a preview.
+/// Anything else gives `None`.
+pub(crate) fn decode_raw_dds(bytes: &[u8]) -> Option<image::RgbImage> {
+    if bytes.len() < 128 || &bytes[0..4] != b"DDS " {
+        return None;
+    }
+    let le32 = |at: usize| -> Option<u32> { Some(u32::from_le_bytes(bytes.get(at..at + 4)?.try_into().ok()?)) };
+    const DDPF_RGB: u32 = 0x40;
+    if le32(80)? & DDPF_RGB == 0 {
+        return None;
+    }
+    let bits = le32(88)? as usize;
+    if bits != 24 && bits != 32 {
+        return None;
+    }
+    let (rm, gm, bm) = (le32(92)?, le32(96)?, le32(100)?);
+    if rm == 0 || gm == 0 || bm == 0 {
+        return None;
+    }
+    let (h, w) = (le32(12)? as usize, le32(16)? as usize);
+    if w == 0 || h == 0 || w > 8192 || h > 8192 {
+        return None;
+    }
+    let bpp = bits / 8;
+    if bytes.len() < 128 + w * h * bpp {
+        return None;
+    }
+    let channel = |px: u32, mask: u32| -> u8 {
+        let shift = mask.trailing_zeros();
+        let max = (mask >> shift) as u64;
+        (((px & mask) >> shift) as u64 * 255 / max.max(1)) as u8
+    };
+    let mut img = image::RgbImage::new(w as u32, h as u32);
+    for (i, pixel) in img.pixels_mut().enumerate() {
+        let at = 128 + i * bpp;
+        let mut raw = [0u8; 4];
+        raw[..bpp].copy_from_slice(&bytes[at..at + bpp]);
+        let px = u32::from_le_bytes(raw);
+        *pixel = image::Rgb([channel(px, rm), channel(px, gm), channel(px, bm)]);
+    }
+    Some(img)
+}
+
 /// Decodes a DDS sky face (the format `.tex` sky faces are in) into an RGB image, so a face
 /// can be previewed. BC1/DXT1 is what Luna writes; DXT3/DXT5 (and the same formats behind a
 /// DX10 header) are read through their colour blocks, which is enough for a preview.
