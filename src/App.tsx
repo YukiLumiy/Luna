@@ -8,6 +8,7 @@ import { HeroBackground } from "./components/HeroBackground";
 import { MoonEmblem } from "./components/MoonEmblem";
 import { PrimaryButton, SecondaryButton } from "./components/Buttons";
 import { StatusPill } from "./components/StatusPill";
+import { AccountPill } from "./components/AccountPill";
 import { SettingsScreen } from "./components/SettingsScreen";
 import { applyTheme } from "./theme";
 import { TooltipLayer } from "./components/TooltipLayer";
@@ -170,7 +171,10 @@ export default function App() {
               </HeroBackground>
 
               <div className="footer">
-                <StatusPill tone={linked ? "live" : "neutral"}>{linked === null ? "…" : linked ? t("home.linked") : t("home.notLinked")}</StatusPill>
+                <div className="footer-pills">
+                  <StatusPill tone={linked ? "live" : "neutral"}>{linked === null ? "…" : linked ? t("home.linked") : t("home.notLinked")}</StatusPill>
+                  <AccountPill onClick={() => go("settings")} refreshKey={view} />
+                </div>
                 {appVersion && <span className="version-tag">v{appVersion}</span>}
               </div>
             </>

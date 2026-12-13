@@ -193,6 +193,10 @@ async fn launch_inner(
         }
     }
 
+    // Signed in as the account chosen in Settings, if one is: asked for last, since the
+    // ticket Roblox hands out is only good for a short while.
+    let passthrough_args = crate::accounts::args_for_launch(passthrough_args).await?;
+
     let started = SystemTime::now();
     let mut command = Command::new(&exe);
     command

@@ -12,6 +12,7 @@ import { ServerSection } from "./ServerSection";
 import { RobloxSection } from "./RobloxSection";
 import { AdvancedSection } from "./AdvancedSection";
 import { MaintenanceSection } from "./MaintenanceSection";
+import { AccountsSection } from "./AccountsSection";
 import { SettingsAnchor, SettingsNav } from "./SettingsNav";
 import { useArmed } from "../useArmed";
 import { useOutsideDismiss } from "../useOutsideDismiss";
@@ -141,6 +142,8 @@ export function SettingsScreen({ onBack, onProfilesChanged }: SettingsScreenProp
 
       <SettingsAnchor id="look" />
       <AppearanceSection syncKey={appearanceKey} onApplied={refresh} />
+      <SettingsAnchor id="accounts" />
+      <AccountsSection />
       <SettingsAnchor id="updates" />
       <UpdateSection />
       <RecacheSection />

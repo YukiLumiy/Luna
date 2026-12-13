@@ -4,6 +4,7 @@ import { useT } from "../i18n";
 /** The jump targets of the Settings screen: `<SettingsAnchor id=…/>` marks where each starts. */
 export const SETTINGS_NAV = [
   { id: "look", label: "nav.look" },
+  { id: "accounts", label: "nav.accounts" },
   { id: "updates", label: "nav.updates" },
   { id: "flags", label: "nav.flags" },
   { id: "roblox", label: "nav.roblox" },

@@ -4,6 +4,7 @@
 mod activity;
 mod appearance;
 mod bootstrap;
+mod accounts;
 mod cache;
 mod dark_pack;
 mod dark_textures;
@@ -17,6 +18,7 @@ mod protocol;
 mod recache;
 mod rpc;
 mod server_location;
+mod secret;
 mod settings;
 mod skyfix;
 mod sky;
@@ -72,6 +74,11 @@ fn main() {
             appearance::install_sky_preset,
             appearance::get_appearance_state,
             appearance::reset_appearance,
+            accounts::list_accounts,
+            accounts::select_account,
+            accounts::remove_account,
+            accounts::add_account_with_cookie,
+            accounts::start_account_login,
             dark_textures::get_dark_textures_state,
             dark_textures::apply_dark_textures,
             dark_textures::restore_original_textures,
