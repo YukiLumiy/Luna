@@ -8,7 +8,7 @@ import { useOutsideDismiss } from "../useOutsideDismiss";
 type FlagValue = string | number | boolean;
 type FlagMap = Record<string, FlagValue>;
 
-export function FastFlagsSection() {
+export function FastFlagsSection({ embedded = false }: { embedded?: boolean }) {
   const t = useT();
   const [flags, setFlags] = useState<FlagMap>({});
   const [newKey, setNewKey] = useState("");
@@ -116,12 +116,8 @@ export function FastFlagsSection() {
 
   const entries = Object.entries(flags);
 
-  return (
-    <section className="appearance-block">
-      <h3>{t("flags.heading")}</h3>
-      <p className="appearance-hint">
-        {t("flags.hint")}
-      </p>
+  const body = (
+    <>
 
       {status && <p className="flag-error">{status}</p>}
 
@@ -219,7 +215,16 @@ export function FastFlagsSection() {
           </button>
         </div>
       </div>
+    </>
+  );
 
+  // Inside the FastFlags panel the panel supplies the card, the heading and the warning.
+  if (embedded) return <div className="fflag-part">{body}</div>;
+  return (
+    <section className="appearance-block">
+      <h3>{t("flags.heading")}</h3>
+      <p className="appearance-hint">{t("flags.hint")}</p>
+      {body}
     </section>
   );
 }

@@ -11,7 +11,7 @@ const matches = (flags: Flags, want: Flags) =>
   Object.entries(want).every(([key, value]) => key in flags && same(flags[key], value));
 
 /** One-tap switches and choices for the flags people change most. */
-export function FFlagPresetsSection() {
+export function FFlagPresetsSection({ embedded = false }: { embedded?: boolean }) {
   const t = useT();
   const [flags, setFlags] = useState<Flags>({});
   const [error, setError] = useState<string | null>(null);
@@ -59,9 +59,8 @@ export function FFlagPresetsSection() {
     );
   }
 
-  return (
-    <section className="appearance-block">
-      <h3>{t("presets.heading")}</h3>
+  const body = (
+    <>
       {PRESETS.map((p) =>
         p.kind === "toggle" ? (
           <div className="field-row" key={p.id}>
@@ -80,6 +79,15 @@ export function FFlagPresetsSection() {
         ),
       )}
       {error && <p className="flag-error">{error}</p>}
+    </>
+  );
+
+  // Inside the FastFlags panel the panel supplies the card and the heading.
+  if (embedded) return <div className="fflag-part">{body}</div>;
+  return (
+    <section className="appearance-block">
+      <h3>{t("presets.heading")}</h3>
+      {body}
     </section>
   );
 }

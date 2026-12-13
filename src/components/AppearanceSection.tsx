@@ -6,6 +6,7 @@ import { useArmed } from "../useArmed";
 import { useOutsideDismiss } from "../useOutsideDismiss";
 import { StatusLine } from "./StatusLine";
 import { DarkTexturesPanel } from "./DarkTexturesPanel";
+import { Segmented } from "./Segmented";
 
 type FaceKey = "up" | "dn" | "ft" | "bk" | "lf" | "rt";
 
@@ -62,6 +63,9 @@ function baseName(path: string) {
 
 export function AppearanceSection({ onApplied, syncKey = 0 }: AppearanceSectionProps) {
   const t = useT();
+  // Font, Skybox and Dark textures share one card; the tabs decide which is in front.
+  const [tab, setTab] = useState(0);
+  const [darkOn, setDarkOn] = useState(false);
   // What's already applied, per Luna's saved settings — shown until the
   // person picks something new.
   const [appliedFontName, setAppliedFontName] = useState<string | null>(null);
@@ -346,9 +350,21 @@ export function AppearanceSection({ onApplied, syncKey = 0 }: AppearanceSectionP
       : t("font.choose");
 
   return (
-    <div className="appearance">
-      <section className="appearance-block">
-        <h3>{t("font.heading")}</h3>
+    <section className="appearance-block look-panel">
+      <h3>{t("look.heading")}</h3>
+      <div className="look-tabs">
+        <Segmented
+          options={[
+            { key: "font", label: <TabLabel on={Boolean(appliedFontName)}>{t("look.tabFont")}</TabLabel> },
+            { key: "sky", label: <TabLabel on={anySkyApplied}>{t("look.tabSky")}</TabLabel> },
+            { key: "dark", label: <TabLabel on={darkOn}>{t("look.tabDark")}</TabLabel> },
+          ]}
+          active={tab}
+          onSelect={setTab}
+        />
+      </div>
+
+      <div className="look-part" hidden={tab !== 0}>
         <p className="appearance-hint">
           {t("font.hint")}
         </p>
@@ -376,10 +392,9 @@ export function AppearanceSection({ onApplied, syncKey = 0 }: AppearanceSectionP
           </button>
         </div>
         <StatusLine text={fontStatus} />
-      </section>
+      </div>
 
-      <section className="appearance-block">
-        <h3>{t("sky.heading")}</h3>
+      <div className="look-part" hidden={tab !== 1}>
         <p className="appearance-hint">
           {t("sky.hint")}
         </p>
@@ -577,9 +592,21 @@ export function AppearanceSection({ onApplied, syncKey = 0 }: AppearanceSectionP
             </div>
           )}
         </div>
-      </section>
+      </div>
 
-      <DarkTexturesPanel onApplied={onApplied} syncKey={syncKey} />
-    </div>
+      <div className="look-part" hidden={tab !== 2}>
+        <DarkTexturesPanel embedded onApplied={onApplied} syncKey={syncKey} onState={setDarkOn} />
+      </div>
+    </section>
+  );
+}
+
+/** A tab's name, with a small lit dot when what it holds is switched on. */
+function TabLabel({ on, children }: { on: boolean; children: string }) {
+  return (
+    <span className="look-tab-label">
+      {children}
+      {on && <i className="look-tab-dot" aria-hidden />}
+    </span>
   );
 }

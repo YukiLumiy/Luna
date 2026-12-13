@@ -26,18 +26,26 @@ interface DarkTexturesPanelProps {
   onApplied: () => void;
   /** Bumped by the parent when profiles changed elsewhere, so what is shown is re-read. */
   syncKey?: number;
+  /** Inside the Look panel: no card or heading of its own (the tab says what it is). */
+  embedded?: boolean;
+  /** Told whenever the dark set switches on or off (for the tab's dot). */
+  onState?: (applied: boolean) => void;
 }
 
 /**
  * Dark textures: one button puts a dark set over Roblox's textures, another puts Roblox's own
  * back. The skybox is never part of it (it lives in the same folder, and stays as it is).
  */
-export function DarkTexturesPanel({ onApplied, syncKey = 0 }: DarkTexturesPanelProps) {
+export function DarkTexturesPanel({ onApplied, syncKey = 0, embedded = false, onState }: DarkTexturesPanelProps) {
   const t = useT();
   const [applied, setApplied] = useState(false);
   const [busy, setBusy] = useState<"apply" | "restore" | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    onState?.(applied);
+  }, [applied, onState]);
 
   // Read from the files, like the font and skybox blocks: it drops back by itself if the
   // pack is removed elsewhere. Checked often and whenever the window regains focus.
@@ -85,9 +93,8 @@ export function DarkTexturesPanel({ onApplied, syncKey = 0 }: DarkTexturesPanelP
     }
   }
 
-  return (
-    <section className="appearance-block dark-textures" aria-busy={busy !== null}>
-      <h3>{t("dark.heading")}</h3>
+  const card = (
+    <>
       <div className={`server-card ${applied ? "server-card--live" : ""}`}>
         <span className="server-card-head">{t("dark.label")}</span>
         <strong className="version-card-number">
@@ -128,6 +135,20 @@ export function DarkTexturesPanel({ onApplied, syncKey = 0 }: DarkTexturesPanelP
         </div>
       </div>
       <StatusLine text={status} error={failed} reserve />
+    </>
+  );
+
+  if (embedded) {
+    return (
+      <div className="dark-textures" aria-busy={busy !== null}>
+        {card}
+      </div>
+    );
+  }
+  return (
+    <section className="appearance-block dark-textures" aria-busy={busy !== null}>
+      <h3>{t("dark.heading")}</h3>
+      {card}
     </section>
   );
 }

@@ -151,6 +151,13 @@ export const ko: Record<keyof typeof en, string> = {
   "accounts.add": "추가",
   "accounts.safety": "이 PC에만 저장되고, 현재 Windows 사용자만 읽을 수 있게 암호화돼요. Roblox 외에는 아무에게도 보내지 않아요.",
   "accounts.pillTitle": "{name} 계정으로 Roblox를 엽니다",
+  "ff.tabPresets": "프리셋",
+  "ff.tabFlags": "플래그",
+  "ff.tabProfiles": "프로필",
+  "look.heading": "꾸미기",
+  "look.tabFont": "폰트",
+  "look.tabSky": "스카이박스",
+  "look.tabDark": "다크 텍스처",
   "nav.updates": "업데이트",
   "nav.flags": "FastFlags",
   "nav.roblox": "Roblox",
@@ -253,7 +260,7 @@ export const ko: Record<keyof typeof en, string> = {
 
   // flag profiles
   "fprofiles.heading": "플래그 프로필",
-  "fprofiles.hint": "위의 플래그를 프로필로 저장해 두면, 한 번의 클릭으로 되돌릴 수 있습니다.",
+  "fprofiles.hint": "현재 플래그를 프로필로 저장해 두면, 한 번의 클릭으로 되돌릴 수 있습니다.",
   "fprofiles.name": "프로필 이름",
   "fprofiles.count": "· 플래그 {n}개",
   "fprofiles.saved": "“{name}”을(를) 저장했습니다.",

@@ -149,6 +149,13 @@ export const en = {
   "accounts.add": "Add",
   "accounts.safety": "Saved only on this PC, encrypted so that only your Windows user can read it. It is sent to Roblox and to nobody else.",
   "accounts.pillTitle": "Roblox opens as {name}",
+  "ff.tabPresets": "Presets",
+  "ff.tabFlags": "Flags",
+  "ff.tabProfiles": "Profiles",
+  "look.heading": "Look",
+  "look.tabFont": "Font",
+  "look.tabSky": "Skybox",
+  "look.tabDark": "Dark textures",
   "nav.updates": "Updates",
   "nav.flags": "FastFlags",
   "nav.roblox": "Roblox",
@@ -251,7 +258,7 @@ export const en = {
 
   // flag profiles
   "fprofiles.heading": "Flag profiles",
-  "fprofiles.hint": "Save the flags above as a profile, then bring them back with one click.",
+  "fprofiles.hint": "Save your current flags as a profile, then bring them back with one click.",
   "fprofiles.name": "Profile name",
   "fprofiles.count": "· {n} {n?flag|flags}",
   "fprofiles.saved": "Saved “{name}”.",

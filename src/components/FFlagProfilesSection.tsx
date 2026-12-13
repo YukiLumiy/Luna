@@ -11,7 +11,7 @@ interface Profile {
 }
 
 /** Named snapshots of the whole flag set: save the current one, load or delete later. */
-export function FFlagProfilesSection() {
+export function FFlagProfilesSection({ embedded = false }: { embedded?: boolean }) {
   const t = useT();
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [name, setName] = useState("");
@@ -38,9 +38,8 @@ export function FFlagProfilesSection() {
     refresh();
   }
 
-  return (
-    <section className="appearance-block">
-      <h3>{t("fprofiles.heading")}</h3>
+  const body = (
+    <>
       <div className="field-column">
         <p className="appearance-hint">{t("fprofiles.hint")}</p>
         <div className="appearance-row">
@@ -91,6 +90,14 @@ export function FFlagProfilesSection() {
         )}
         <StatusLine text={error ?? message} error={Boolean(error)} />
       </div>
+    </>
+  );
+
+  if (embedded) return <div className="fflag-part">{body}</div>;
+  return (
+    <section className="appearance-block">
+      <h3>{t("fprofiles.heading")}</h3>
+      {body}
     </section>
   );
 }

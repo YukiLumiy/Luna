@@ -3,16 +3,14 @@ import { invoke } from "@tauri-apps/api/core";
 import { ToggleSwitch } from "./ToggleSwitch";
 import { useT } from "../i18n";
 import { AppearanceSection } from "./AppearanceSection";
-import { FastFlagsSection } from "./FastFlagsSection";
 import { RecacheSection } from "./RecacheSection";
 import { UpdateSection } from "./UpdateSection";
-import { FFlagPresetsSection } from "./FFlagPresetsSection";
-import { FFlagProfilesSection } from "./FFlagProfilesSection";
 import { ServerSection } from "./ServerSection";
 import { RobloxSection } from "./RobloxSection";
 import { AdvancedSection } from "./AdvancedSection";
 import { MaintenanceSection } from "./MaintenanceSection";
 import { AccountsSection } from "./AccountsSection";
+import { FastFlagsPanel } from "./FastFlagsPanel";
 import { SettingsAnchor, SettingsNav } from "./SettingsNav";
 import { useArmed } from "../useArmed";
 import { useOutsideDismiss } from "../useOutsideDismiss";
@@ -148,9 +146,7 @@ export function SettingsScreen({ onBack, onProfilesChanged }: SettingsScreenProp
       <UpdateSection />
       <RecacheSection />
       <SettingsAnchor id="flags" />
-      <FFlagPresetsSection />
-      <FastFlagsSection />
-      <FFlagProfilesSection />
+      <FastFlagsPanel />
       <SettingsAnchor id="roblox" />
       <RobloxSection />
       <SettingsAnchor id="server" />

@@ -1,7 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 interface SegmentedProps {
-  options: { key: string; label: string }[];
+  options: { key: string; label: ReactNode }[];
   /** Index of the selected option, or -1 when none is selected. */
   active: number;
   onSelect: (index: number) => void;

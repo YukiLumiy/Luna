@@ -1288,3 +1288,18 @@
 }
 
 .footer-pills { display: flex; align-items: center; justify-content: center; gap: 8px; max-width: 100%; }
+
+/* ---- FastFlagsPanel.tsx ---- */
+.fflag-tabs { margin: 12px 0 14px; }
+.fflag-part { animation: drop-in 240ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+
+/* ---- Look panel (AppearanceSection.tsx) ---- */
+.look-tabs { margin: 12px 0 14px; }
+.look-part { animation: drop-in 240ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.look-tab-label { display: inline-flex; align-items: center; gap: 6px; }
+.look-tab-dot {
+  width: 6px; height: 6px; border-radius: 50%; background: var(--ember-text);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--ember) 70%, transparent);
+}
+/* on the selected (light) segment the dot must be dark to be seen */
+.preset-chip--on .look-tab-dot { background: var(--ink-on-ember); box-shadow: none; }
