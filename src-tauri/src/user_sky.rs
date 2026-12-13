@@ -1,6 +1,12 @@
 //! Skybox presets the person saved themselves: a named set of faces kept in
-//! `%LOCALAPPDATA%\Luna\state\user-sky-presets\<name>\` that can be applied
+//! `%LOCALAPPDATA%\Luna\state\user-sky-presets\<folder>\` that can be applied
 //! again at any time, like the built-in templates.
+//!
+//! The name a person gives is NOT the folder's name: it is kept in `name.txt` inside the folder,
+//! and the folder gets a plain generated name. That way a name can hold any character (`:`,
+//! `)`, `/`, `?`, emoji ...) without Windows' file-name rules getting a say. Folders saved
+//! by older versions, which are named after the skybox and have no `name.txt`, still work: the
+//! folder's name is the name.
 
 use std::collections::HashMap;
 use std::fs;
@@ -8,7 +14,7 @@ use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 
-use crate::mods::{ensure_profile_writable, mods_root, validate_profile_name};
+use crate::mods::{ensure_profile_writable, mods_root};
 use crate::paths::luna_state_dir;
 use crate::settings::{get_settings, update_settings};
 use crate::sky::{decode_bc1_dds, decode_raw_dds, encode_sky_face, SKY_DIRS};
@@ -112,20 +118,72 @@ fn count_user_presets(root: &Path) -> usize {
         .unwrap_or(0)
 }
 
+/// The file inside a preset's folder that holds the name the person gave it.
+const NAME_FILE: &str = "name.txt";
+/// The longest name (in characters) a skybox can have.
+const MAX_NAME_CHARS: usize = 40;
+
+/// A name is anything the person types, as long as it is something to read: not empty, no
+/// line breaks or other control characters, not absurdly long. It never becomes a file name.
 fn checked_name(name: &str) -> Result<String, String> {
-    validate_profile_name(name)
+    let name = name.trim();
+    if name.is_empty() {
+        return Err("The name can't be empty".to_string());
+    }
+    if name.chars().any(|c| c.is_control()) {
+        return Err("The name can't contain line breaks or other control characters".to_string());
+    }
+    if name.chars().count() > MAX_NAME_CHARS {
+        return Err(format!("The name can be up to {MAX_NAME_CHARS} characters"));
+    }
+    Ok(name.to_string())
 }
 
-#[tauri::command]
-pub fn list_user_sky_presets() -> Result<Vec<UserPresetInfo>, String> {
-    let root = presets_root()?;
+/// The name of the preset kept in `dir`.
+fn display_name(dir: &Path) -> String {
+    fs::read_to_string(dir.join(NAME_FILE))
+        .ok()
+        .map(|text| text.trim().to_string())
+        .filter(|text| !text.is_empty())
+        // saved by an older version: the folder is named after the skybox
+        .unwrap_or_else(|| dir.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default())
+}
+
+/// The folder of the preset called `name` (compared without regard to case, as before).
+fn find_preset(root: &Path, name: &str) -> Option<PathBuf> {
+    let wanted = name.trim().to_lowercase();
+    fs::read_dir(root)
+        .ok()?
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.is_dir())
+        .find(|p| display_name(p).to_lowercase() == wanted)
+}
+
+/// A folder for a new preset: a plain name that is not taken. It is not created.
+fn new_preset_dir(root: &Path) -> PathBuf {
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis())
+        .unwrap_or(0);
+    let mut n = 0u32;
+    loop {
+        let candidate = root.join(if n == 0 { format!("s{stamp:x}") } else { format!("s{stamp:x}-{n}") });
+        if !candidate.exists() {
+            return candidate;
+        }
+        n += 1;
+    }
+}
+
+fn list_in(root: &Path) -> Result<Vec<UserPresetInfo>, String> {
     let mut list = Vec::new();
-    for entry in fs::read_dir(&root).map_err(|e| e.to_string())? {
+    for entry in fs::read_dir(root).map_err(|e| e.to_string())? {
         let path = entry.map_err(|e| e.to_string())?.path();
         if !path.is_dir() {
             continue;
         }
-        let name = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+        let name = display_name(&path);
         let faces = FACE_KEYS
             .iter()
             .filter(|k| face_file(&path, k).is_file())
@@ -141,6 +199,11 @@ pub fn list_user_sky_presets() -> Result<Vec<UserPresetInfo>, String> {
     }
     list.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
     Ok(list)
+}
+
+#[tauri::command]
+pub fn list_user_sky_presets() -> Result<Vec<UserPresetInfo>, String> {
+    list_in(&presets_root()?)
 }
 
 /// Saves the faces picked in the Skybox section (`faces`: face key -> image path)
@@ -171,17 +234,19 @@ pub fn save_user_sky_preset(
     }
 
     let presets = presets_root()?;
-    let dir = presets.join(&name);
+    let existing = find_preset(&presets, &name);
     // Saving over a name that is already there is always fine; a new name needs a free slot.
-    if !dir.is_dir() && count_user_presets(&presets) >= MAX_USER_PRESETS {
+    if existing.is_none() && count_user_presets(&presets) >= MAX_USER_PRESETS {
         return Err(format!(
             "You can keep up to {MAX_USER_PRESETS} saved skyboxes. Delete one to save another."
         ));
     }
+    let dir = existing.unwrap_or_else(|| new_preset_dir(&presets));
     if dir.is_dir() {
         fs::remove_dir_all(&dir).map_err(|e| e.to_string())?;
     }
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    fs::write(dir.join(NAME_FILE), &name).map_err(|e| e.to_string())?;
     for (key, bytes) in &encoded {
         fs::write(face_file(&dir, key), bytes).map_err(|e| e.to_string())?;
     }
@@ -194,10 +259,9 @@ pub fn save_user_sky_preset(
 #[tauri::command]
 pub fn apply_user_sky_preset(app_handle: tauri::AppHandle, name: String) -> Result<String, String> {
     let name = checked_name(&name)?;
-    let dir = presets_root()?.join(&name);
-    if !dir.is_dir() {
-        return Err(format!("No saved skybox named '{name}'"));
-    }
+    let dir = find_preset(&presets_root()?, &name)
+        .ok_or_else(|| format!("No saved skybox named '{name}'"))?;
+    let name = display_name(&dir);
     let root = mods_root(&app_handle)?;
     let profile = ensure_profile_writable(&root, "custom-skybox")?;
     let sky_dir = profile.join("content").join("sky");
@@ -238,17 +302,19 @@ pub fn rename_user_sky_preset(old_name: String, new_name: String) -> Result<Stri
     let old = checked_name(&old_name)?;
     let new = checked_name(&new_name)?;
     let root = presets_root()?;
-    let (from, to) = (root.join(&old), root.join(&new));
-    if !from.is_dir() {
-        return Err(format!("No saved skybox named '{old}'"));
-    }
+    let from = find_preset(&root, &old).ok_or_else(|| format!("No saved skybox named '{old}'"))?;
+    let old = display_name(&from);
     if old == new {
         return Ok(new);
     }
-    if to.exists() && !old.eq_ignore_ascii_case(&new) {
-        return Err(format!("A saved skybox named '{new}' already exists"));
+    // another skybox with that name (the same one, only in other letter case, is fine)
+    if let Some(other) = find_preset(&root, &new) {
+        if other != from {
+            return Err(format!("A saved skybox named '{new}' already exists"));
+        }
     }
-    fs::rename(&from, &to).map_err(|e| e.to_string())?;
+    // only the name changes: the folder keeps its own plain name
+    fs::write(from.join(NAME_FILE), &new).map_err(|e| e.to_string())?;
     let mut settings = get_settings().unwrap_or_default();
     let (was, now) = (applied_label(&old), applied_label(&new));
     for label in settings.active_sky_faces.values_mut() {
@@ -263,8 +329,7 @@ pub fn rename_user_sky_preset(old_name: String, new_name: String) -> Result<Stri
 #[tauri::command]
 pub fn delete_user_sky_preset(name: String) -> Result<(), String> {
     let name = checked_name(&name)?;
-    let dir = presets_root()?.join(&name);
-    if dir.is_dir() {
+    if let Some(dir) = find_preset(&presets_root()?, &name) {
         fs::remove_dir_all(&dir).map_err(|e| e.to_string())?;
     }
     Ok(())
@@ -428,6 +493,64 @@ mod format_tests {
         fs::write(root.join("stray.txt"), b"x").unwrap();
         assert_eq!(count_user_presets(&root), 2);
         assert_eq!(MAX_USER_PRESETS, 12);
+        let _ = fs::remove_dir_all(&root);
+    }
+}
+
+#[cfg(test)]
+mod name_tests {
+    use super::*;
+
+    fn store(root: &Path, name: &str) -> PathBuf {
+        let dir = new_preset_dir(root);
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join(NAME_FILE), name).unwrap();
+        fs::write(face_file(&dir, "ft"), b"tex").unwrap();
+        dir
+    }
+
+    #[test]
+    fn any_readable_name_is_accepted_and_junk_is_not() {
+        for ok in ["Night: (v2)", "a/b\\c", "what?*\"<>|", "…emoji 🌙…", "  padded  ", "ends with dot.", "CON", "_disabled_x"] {
+            assert!(checked_name(ok).is_ok(), "{ok} should be a fine name");
+        }
+        assert_eq!(checked_name("  padded  ").unwrap(), "padded");
+        assert!(checked_name("   ").is_err());
+        assert!(checked_name("two\nlines").is_err());
+        assert!(checked_name(&"x".repeat(MAX_NAME_CHARS + 1)).is_err());
+        assert!(checked_name(&"x".repeat(MAX_NAME_CHARS)).is_ok());
+    }
+
+    #[test]
+    fn names_with_awkward_characters_are_stored_and_found_under_plain_folders() {
+        let root = std::env::temp_dir().join(format!("luna-user-sky-names-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).unwrap();
+
+        let colon = store(&root, "Sky: (night) 1");
+        let slashes = store(&root, "a/b\\c*?\"<>|");
+        // saved by an older version: no name.txt, the folder is the name
+        let legacy = root.join("Blue Illust Sky");
+        fs::create_dir_all(&legacy).unwrap();
+        fs::write(face_file(&legacy, "ft"), b"tex").unwrap();
+
+        // the folders themselves have plain names
+        for dir in [&colon, &slashes] {
+            let folder = dir.file_name().unwrap().to_string_lossy().to_string();
+            assert!(folder.chars().all(|c| c.is_ascii_alphanumeric() || c == '-'), "{folder}");
+        }
+        assert_ne!(colon, slashes);
+
+        let names: Vec<String> = list_in(&root).unwrap().into_iter().map(|p| p.name).collect();
+        assert_eq!(names.len(), 3);
+        for want in ["Sky: (night) 1", "a/b\\c*?\"<>|", "Blue Illust Sky"] {
+            assert!(names.iter().any(|n| n == want), "{want} missing from {names:?}");
+        }
+
+        assert_eq!(find_preset(&root, "sky: (NIGHT) 1"), Some(colon.clone()));
+        assert_eq!(find_preset(&root, "blue illust sky"), Some(legacy.clone()));
+        assert_eq!(find_preset(&root, "nope"), None);
+        assert_eq!(count_user_presets(&root), 3);
         let _ = fs::remove_dir_all(&root);
     }
 }
