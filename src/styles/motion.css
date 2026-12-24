@@ -35,7 +35,7 @@ button:not(:disabled):is(:hover, :focus-visible) { scale: var(--swell); }
   /* room for the grown thumbnail so the scrolling box never clips it */
   padding: 12px 10px; margin: -6px -8px; max-height: 244px;
 }
-.sky-template { --swell: 1; position: relative; transition: scale 420ms var(--spring), opacity 200ms ease; }
+.sky-template { position: relative; transition: scale 420ms var(--spring), opacity 200ms ease; }
 .sky-template.sky-template--hot:not(:disabled) { scale: 1.14; z-index: 2; }
 .sky-template.sky-template--dim:not(:disabled) { scale: 0.93; }
 .sky-template img { box-shadow: 0 0 0 rgba(0, 0, 0, 0); transition: outline-color 140ms ease, filter 140ms ease, box-shadow 260ms ease; }

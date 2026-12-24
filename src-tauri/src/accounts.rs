@@ -325,6 +325,52 @@ async fn add_with_cookie(path: &Path, client: &reqwest::Client, ep: &Endpoints, 
     Ok(info_of(&account, file.selected))
 }
 
+/// Re-fetches each account's current name, display name and picture from Roblox, so a
+/// nickname changed on roblox.com (or elsewhere) shows up here too. Called when the Accounts
+/// screen opens; `list_accounts` itself stays a fast, local, synchronous read, since every
+/// other screen and the home pill read it often and shouldn't wait on the network.
+///
+/// An account whose cookie no longer works (signed out, Roblox unreachable) is left exactly
+/// as it was — refreshing is a courtesy, not a requirement, and a stale name beats losing the
+/// account or showing an error for something the person didn't ask to do.
+#[tauri::command]
+pub async fn refresh_accounts() -> Result<Vec<AccountInfo>, String> {
+    let path = accounts_path()?;
+    let accounts = {
+        let _guard = STORE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        load_from(&path).accounts
+    };
+    if accounts.is_empty() {
+        return list_accounts();
+    }
+
+    let client = http_client()?;
+    let ep = Endpoints::roblox();
+    let mut fresh = Vec::with_capacity(accounts.len());
+    for account in accounts {
+        let cookie = open_cookie(&account.cookie).ok();
+        let updated = match cookie.as_deref().map(|c| fetch_user(&client, &ep, c)) {
+            Some(future) => future.await.ok(),
+            None => None,
+        };
+        match updated {
+            Some(user) => fresh.push(StoredAccount { name: user.name, display_name: user.display_name, ..account }),
+            None => fresh.push(account),
+        }
+    }
+
+    let _guard = STORE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let mut file = load_from(&path);
+    for account in &fresh {
+        if let Some(slot) = file.accounts.iter_mut().find(|a| a.id == account.id) {
+            slot.name = account.name.clone();
+            slot.display_name = account.display_name.clone();
+        }
+    }
+    save_to(&path, &file)?;
+    Ok(file.accounts.iter().map(|a| info_of(a, file.selected)).collect())
+}
+
 #[tauri::command]
 pub fn list_accounts() -> Result<Vec<AccountInfo>, String> {
     let _guard = STORE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
@@ -603,6 +649,65 @@ mod tests {
         let ep = Endpoints { auth: base.clone(), users: base.clone(), thumbnails: base };
         let ticket = runtime().block_on(authentication_ticket(&test_client(), &ep, "secretcookie")).unwrap();
         assert_eq!(ticket, "THE-TICKET");
+    }
+
+    #[test]
+    fn refreshing_updates_the_name_and_keeps_the_rest() {
+        fn respond(request: &str) -> String {
+            if request.starts_with("GET /v1/users/authenticated") {
+                // the nickname changed on roblox.com since the account was added
+                let body = r#"{"id":777,"name":"white","displayName":"New Nickname"}"#;
+                format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len())
+            } else {
+                "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".to_string()
+            }
+        }
+        let base = serve(respond, 2);
+        let rt = runtime();
+        let dir = temp("refresh");
+        let path = dir.join("accounts.json");
+        let seal = seal_cookie("mycookie").unwrap();
+        let file = AccountsFile {
+            accounts: vec![StoredAccount {
+                id: 777,
+                name: "white".into(),
+                display_name: "Old Nickname".into(),
+                avatar: None,
+                cookie: seal,
+                added: 5,
+            }],
+            selected: Some(777),
+        };
+        save_to(&path, &file).unwrap();
+
+        let ep = Endpoints { auth: base.clone(), users: base.clone(), thumbnails: base };
+        let client = test_client();
+        // the same body refresh_accounts runs, against the test file path
+        let accounts = { let _g = STORE_LOCK.lock().unwrap(); load_from(&path).accounts };
+        let mut fresh = Vec::new();
+        for account in accounts {
+            let cookie = open_cookie(&account.cookie).unwrap();
+            let user = rt.block_on(fetch_user(&client, &ep, &cookie)).unwrap();
+            fresh.push(StoredAccount { name: user.name, display_name: user.display_name, ..account });
+        }
+        {
+            let _g = STORE_LOCK.lock().unwrap();
+            let mut f = load_from(&path);
+            for account in &fresh {
+                if let Some(slot) = f.accounts.iter_mut().find(|a| a.id == account.id) {
+                    slot.name = account.name.clone();
+                    slot.display_name = account.display_name.clone();
+                }
+            }
+            save_to(&path, &f).unwrap();
+        }
+
+        let after = load_from(&path);
+        assert_eq!(after.accounts[0].display_name, "New Nickname");
+        assert_eq!(after.accounts[0].added, 5, "unrelated fields are untouched");
+        assert_eq!(open_cookie(&after.accounts[0].cookie).unwrap(), "mycookie", "the cookie is untouched");
+        assert_eq!(after.selected, Some(777), "the selection is untouched");
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]

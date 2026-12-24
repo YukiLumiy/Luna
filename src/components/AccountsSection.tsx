@@ -54,11 +54,22 @@ export function AccountsSection() {
     }
   }, []);
 
+  // A nickname changed on roblox.com only shows up here after asking Roblox again, which
+  // list_accounts (a fast local read, used everywhere else) never does on its own. Ask once
+  // when the screen opens; after that, plain reads are enough until it's opened again.
+  const refresh = useCallback(async () => {
+    try {
+      setAccounts(await invoke<AccountInfo[]>("refresh_accounts"));
+    } catch {
+      void load(); // offline, or nothing to refresh yet — still show what's saved
+    }
+  }, [load]);
+
   useEffect(() => {
-    void load();
+    void refresh();
     window.addEventListener("focus", load);
     return () => window.removeEventListener("focus", load);
-  }, [load]);
+  }, [load, refresh]);
 
   function report(message: string | null, isError = false) {
     setStatus(message);
@@ -146,7 +157,7 @@ export function AccountsSection() {
         </button>
 
         {list.map((a) => (
-          <div key={a.id} className={`account-item ${a.selected ? "account-item--on" : ""}`}>
+          <div key={a.id} className={`account-item ${a.selected ? "account-item--on" : ""} ${armed === a.id ? "account-item--arming" : ""}`}>
             <button
               role="radio"
               aria-checked={a.selected}

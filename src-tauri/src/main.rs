@@ -78,6 +78,7 @@ fn main() {
             accounts::select_account,
             accounts::remove_account,
             accounts::add_account_with_cookie,
+            accounts::refresh_accounts,
             accounts::start_account_login,
             dark_textures::get_dark_textures_state,
             dark_textures::apply_dark_textures,

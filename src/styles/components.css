@@ -1303,3 +1303,6 @@
 }
 /* on the selected (light) segment the dot must be dark to be seen */
 .preset-chip--on .look-tab-dot { background: var(--ink-on-ember); box-shadow: none; }
+/* "Delete?" grows from the corner and would otherwise sit on top of the selection dot: fade
+   the dot out while the confirmation is up, instead of making the two overlap. */
+.account-item--arming .account-mark { opacity: 0; transition: opacity 140ms ease; }

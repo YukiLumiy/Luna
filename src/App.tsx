@@ -175,7 +175,7 @@ export default function App() {
                   <StatusPill tone={linked ? "live" : "neutral"}>{linked === null ? "…" : linked ? t("home.linked") : t("home.notLinked")}</StatusPill>
                   <AccountPill onClick={() => go("settings")} refreshKey={view} />
                 </div>
-                {appVersion && <span className="version-tag">v{appVersion}</span>}
+                {appVersion && <span className="version-tag">{appVersion}</span>}
               </div>
             </>
           )}
