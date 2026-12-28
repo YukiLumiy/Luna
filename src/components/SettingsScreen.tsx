@@ -3,7 +3,6 @@ import { invoke } from "@tauri-apps/api/core";
 import { ToggleSwitch } from "./ToggleSwitch";
 import { useT } from "../i18n";
 import { AppearanceSection } from "./AppearanceSection";
-import { RecacheSection } from "./RecacheSection";
 import { UpdateSection } from "./UpdateSection";
 import { ServerSection } from "./ServerSection";
 import { RobloxSection } from "./RobloxSection";
@@ -144,7 +143,6 @@ export function SettingsScreen({ onBack, onProfilesChanged }: SettingsScreenProp
       <AccountsSection />
       <SettingsAnchor id="updates" />
       <UpdateSection />
-      <RecacheSection />
       <SettingsAnchor id="flags" />
       <FastFlagsPanel />
       <SettingsAnchor id="roblox" />

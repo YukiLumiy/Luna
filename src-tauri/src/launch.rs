@@ -169,11 +169,6 @@ async fn launch_inner(
         .unwrap_or(false)
         && crate::cache::clear_if_idle().is_ok();
 
-    // ReCache: if the cache is gone (cleared above, or reset by an update), bring the
-    // saved copy back so assets aren't downloaded again. Never blocks the launch.
-    if get_settings().map(|s| s.recache_auto).unwrap_or(false) {
-        let _ = crate::recache::restore_if_empty();
-    }
 
     // The skybox fix goes in whenever a skybox is active (the cache clear above would have
     // deleted it, so this is every launch) and comes out when none is. Failures are ignored:

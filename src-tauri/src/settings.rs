@@ -42,10 +42,6 @@ pub struct LunaSettings {
     /// Put the skybox fix files back into Roblox's cache before each launch.
     #[serde(default)]
     pub skybox_fix_on_launch: bool,
-    /// ReCache: keep a copy of Roblox's cache when it exits, and bring it back
-    /// before a launch if the live cache was cleared.
-    #[serde(default)]
-    pub recache_auto: bool,
     /// Hide Luna's window while Roblox runs (it comes back when Roblox closes).
     #[serde(default = "default_true")]
     pub hide_window_on_launch: bool,
@@ -100,7 +96,6 @@ impl Default for LunaSettings {
             clear_cache_on_launch: false,
             clear_cache_on_exit: false,
             skybox_fix_on_launch: false,
-            recache_auto: false,
             hide_window_on_launch: true,
             game_popup: true,
             pinned_roblox_version: None,

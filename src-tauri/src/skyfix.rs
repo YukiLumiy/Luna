@@ -23,11 +23,6 @@ const NAMES: [&str; 6] = [
     "78cb2e93aee0cdbd79b15a866bc93a54",
 ];
 
-/// Is this cache file name one of the six default-sky entries the fix replaces?
-pub(crate) fn is_default_sky_entry(name: &str) -> bool {
-    NAMES.iter().any(|n| n.eq_ignore_ascii_case(name))
-}
-
 #[derive(Serialize)]
 pub struct SkyFixStatus {
     pub present: usize,

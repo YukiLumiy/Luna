@@ -189,7 +189,6 @@ export function RobloxSection() {
         )}
         {note && <p className="appearance-hint version-card-note">{note}</p>}
       </div>
-      <h4 className="sky-mine-title">{t("roblox.selectHeading")}</h4>
       <p className="appearance-hint">{t("roblox.versionHint")}</p>
 
       <div className="appearance-row">
@@ -203,7 +202,8 @@ export function RobloxSection() {
 
       {!versions && loadingList && <p className="appearance-hint">{t("roblox.loadingList")}</p>}
       {versions && (
-        <>
+        <details className="fold">
+          <summary>{t("roblox.selectHeading")} ({versions.length})</summary>
           <div className="version-list">
             {versions.map((v, i) => (
               <button
@@ -232,7 +232,7 @@ export function RobloxSection() {
           >
             {t("roblox.pin")}
           </button>
-        </>
+        </details>
       )}
 
       <div className="field-column roblox-gap">

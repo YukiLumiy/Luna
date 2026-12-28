@@ -15,7 +15,6 @@ mod logparse;
 mod mods;
 mod paths;
 mod protocol;
-mod recache;
 mod rpc;
 mod server_location;
 mod secret;
@@ -88,9 +87,6 @@ fn main() {
             user_sky::apply_user_sky_preset,
             user_sky::rename_user_sky_preset,
             user_sky::delete_user_sky_preset,
-            recache::get_recache_status,
-            recache::recache_save,
-            recache::recache_restore,
             settings::get_settings,
             settings::update_settings,
             settings::set_skybox_fix_on_launch,

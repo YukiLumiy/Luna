@@ -353,6 +353,10 @@ pub async fn refresh_accounts() -> Result<Vec<AccountInfo>, String> {
             Some(future) => future.await.ok(),
             None => None,
         };
+        // the picture is public, so it is asked for even when the sign-in has expired;
+        // a failed or not-yet-ready thumbnail keeps the old one
+        let avatar = fetch_avatar(&client, &ep, account.id).await.or_else(|| account.avatar.clone());
+        let account = StoredAccount { avatar, ..account };
         match updated {
             Some(user) => fresh.push(StoredAccount { name: user.name, display_name: user.display_name, ..account }),
             None => fresh.push(account),
@@ -365,6 +369,7 @@ pub async fn refresh_accounts() -> Result<Vec<AccountInfo>, String> {
         if let Some(slot) = file.accounts.iter_mut().find(|a| a.id == account.id) {
             slot.name = account.name.clone();
             slot.display_name = account.display_name.clone();
+            slot.avatar = account.avatar.clone();
         }
     }
     save_to(&path, &file)?;

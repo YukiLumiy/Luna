@@ -160,21 +160,6 @@ pub(crate) fn run_exit_watcher() {
 
         if was_running && !running {
             EXIT_WORK_BUSY.store(true, std::sync::atomic::Ordering::Relaxed);
-            // ReCache: keep a copy of the cache before it can be cleared below.
-            if get_settings().map(|s| s.recache_auto).unwrap_or(false) {
-                for attempt in 1..=5 {
-                    match crate::recache::save_snapshot_files() {
-                        Ok(n) => {
-                            log(&format!("recache save attempt {attempt}: ok ({n} bytes new)"));
-                            break;
-                        }
-                        Err(e) => {
-                            log(&format!("recache save attempt {attempt}: failed: {e}"));
-                            std::thread::sleep(Duration::from_secs(1));
-                        }
-                    }
-                }
-            }
             let enabled = get_settings()
                 .map(|s| s.clear_cache_on_exit)
                 .unwrap_or(false);

@@ -28,10 +28,15 @@ export function UpdateSection() {
   return (
     <section className="appearance-block">
       <h3>{t("update.heading")}</h3>
-      <div className="field-column">
-        <p className="appearance-hint">Luna {version}</p>
-        {text && <p className="appearance-hint">{text}</p>}
-        {s.kind === "available" && s.notes && <p className="appearance-hint">{s.notes.slice(0, 240)}</p>}
+      <div className={`server-card version-card ${s.kind === "available" ? "server-card--live" : ""}`}>
+        <span className="server-card-head">Luna</span>
+        <strong className="version-card-number">{version}</strong>
+        {text && (
+          <div className="server-chips">
+            <span className={`server-chip ${s.kind === "none" ? "server-chip--good" : "server-chip--dim"}`}>{text}</span>
+          </div>
+        )}
+        {s.kind === "available" && s.notes && <p className="appearance-hint version-card-note">{s.notes.slice(0, 240)}</p>}
         {s.kind === "error" && <p className="flag-error">{s.message}</p>}
         <div className="appearance-row">
           {s.kind === "available" ? (
@@ -39,19 +44,15 @@ export function UpdateSection() {
               {t("update.install", { v: s.version })}
             </button>
           ) : (
-            <button
-              className="apply-btn apply-btn--full"
-              disabled={s.kind === "checking" || s.kind === "downloading"}
-              onClick={() => void checkForUpdate()}
-            >
+            <button className="apply-btn apply-btn--full" disabled={s.kind === "checking" || s.kind === "downloading"} onClick={() => void checkForUpdate()}>
               {t("update.check")}
             </button>
           )}
         </div>
-        <button className="reset-btn flag-reset-all" onClick={() => setShowNotes(true)}>
-          {t("update.viewNotes")}
-        </button>
       </div>
+      <button className="reset-btn flag-reset-all" onClick={() => setShowNotes(true)}>
+        {t("update.viewNotes")}
+      </button>
       <div className="field-row">
         <div className="field-text">
           <span className="field-label">{t("update.startup")}</span>

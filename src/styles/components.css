@@ -94,7 +94,7 @@
         .luna-btn-wrap { display: block; width: 100%; filter: drop-shadow(var(--btn-drop)); }
         .luna-btn--primary {
           position: relative; display: flex; align-items: center; justify-content: center; gap: 9px;
-          width: 100%; height: 50px; border: none; border-radius: 0; clip-path: inset(0 round 25px);
+          width: 100%; height: 50px; border: none; border-radius: 25px;
           font-family: var(--font-display); font-weight: 800; font-size: 15px; letter-spacing: -0.005em;
           background: var(--moon-gradient); color: var(--ink-on-moon);
           transition: transform 120ms ease, filter 160ms ease, opacity 120ms ease;
@@ -130,9 +130,8 @@
           position: relative;
           width: 38px;
           height: 22px;
-          border-radius: 0;
+          border-radius: 12px;
           border: none;
-          clip-path: var(--poly-clip-hex);
           background: var(--bg-surface-hover);
           padding: 0;
           flex-shrink: 0;
@@ -151,8 +150,7 @@
           left: 6px;
           width: 16px;
           height: 16px;
-          border-radius: 0;
-          clip-path: circle(50%);
+          border-radius: 50%;
           background: var(--ink-muted);
           transition: transform 380ms cubic-bezier(0.34, 1.56, 0.64, 1), background 160ms ease;
         }
@@ -229,8 +227,7 @@
           flex-shrink: 0;
           padding: 9px 16px;
           border: none;
-          border-radius: 0;
-          clip-path: var(--poly-clip-sm);
+          border-radius: 12px;
           /* The accent fill is its own layer (::before) so it can fade out when the button is
              disabled: a gradient can't be transitioned into a flat colour, an opacity can. */
           position: relative;
@@ -268,8 +265,7 @@
           flex-shrink: 0;
           padding: 9px 14px;
           border: none;
-          border-radius: 0;
-          clip-path: var(--poly-clip-sm);
+          border-radius: 12px;
           background: var(--bg-surface-hover);
           color: var(--ink-muted);
           font-size: 12.5px;
@@ -1306,3 +1302,19 @@
 /* "Delete?" grows from the corner and would otherwise sit on top of the selection dot: fade
    the dot out while the confirmation is up, instead of making the two overlap. */
 .account-item--arming .account-mark { opacity: 0; transition: opacity 140ms ease; }
+
+/* The whole row swells, so the x on top of it moves with it. */
+.account-item, .sky-mine-tile { transition: scale 420ms var(--spring); }
+.account-item:is(:hover, :focus-within), .sky-mine-tile:is(:hover, :focus-within) { scale: 1.04; z-index: 2; }
+.account-item > .account-row:not(:disabled):is(:hover, :focus-visible),
+.sky-mine-tile > .sky-template:not(:disabled) { scale: 1; }
+.fold { margin: 10px 0 4px; }
+.fold > summary { cursor: pointer; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 12px; font-weight: 700; list-style: none; display: flex; justify-content: space-between; }
+.fold > summary::after { content: "▾"; transition: rotate 200ms; }
+.fold[open] > summary::after { rotate: 180deg; }
+
+.apply-btn { overflow: hidden; } /* keeps the fill layer inside the round corners */
+.sky-templates-head { cursor: default; }
+.sky-templates-head:not(:disabled):hover { scale: 1; }
+.luna-btn--primary { overflow: hidden; } /* keeps the sheen band inside the button */
+.fflag-title { margin: 22px 0 10px; }

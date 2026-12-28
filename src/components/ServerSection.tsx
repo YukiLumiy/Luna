@@ -157,9 +157,10 @@ export function ServerSection() {
 
       {(status?.history.length ?? 0) > 0 && (
         <div className="server-recent">
-          <h4 className="sky-mine-title">{t("server.recent", { n: status?.history.length ?? 0 })}</h4>
           {others.length > 0 && (
-            <div className="server-recent-list">
+            <details className="fold">
+              <summary>{t("server.recent", { n: status?.history.length ?? 0 })}</summary>
+              <div className="server-recent-list">
               {others.map((s) => (
                 <div className="server-recent-row" key={`${s.job_id ?? s.game}-${s.joined_at}`}>
                   <div className="server-recent-text">
@@ -181,6 +182,7 @@ export function ServerSection() {
                 </div>
               ))}
             </div>
+            </details>
           )}
           <p className="appearance-hint server-clear-label">{t("server.clear")}</p>
           <div className="server-clear">
