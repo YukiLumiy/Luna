@@ -62,6 +62,13 @@ function baseName(path: string) {
 
 export function AppearanceSection({ onApplied, syncKey = 0 }: AppearanceSectionProps) {
   const t = useT();
+  const [fleasion, setFleasion] = useState(false);
+  useEffect(() => {
+    const check = () => void invoke<boolean>("get_fleasion_running").then(setFleasion).catch(() => undefined);
+    check();
+    const timer = window.setInterval(check, 4000);
+    return () => window.clearInterval(timer);
+  }, []);
   const [darkOn, setDarkOn] = useState(false);
   // What's already applied, per Luna's saved settings — shown until the
   // person picks something new.
@@ -347,6 +354,22 @@ export function AppearanceSection({ onApplied, syncKey = 0 }: AppearanceSectionP
 
   return (
     <>
+      {fleasion && (
+        <div className="fleasion-note" role="status">
+          <span className="fleasion-note-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+              <rect x="6" y="5" width="4" height="14" rx="1.5" />
+              <rect x="14" y="5" width="4" height="14" rx="1.5" />
+            </svg>
+          </span>
+          <div>
+            <span className="fleasion-note-tag">{t("look.fleasionTag")}</span>
+            <strong>{t("look.fleasionTitle")}</strong>
+            <p>{t("look.fleasion")}</p>
+          </div>
+        </div>
+      )}
+      <fieldset className="fleasion-lock" disabled={fleasion}>
       <section className="appearance-block">
         <h3>{t("font.heading")}</h3>
         <p className="appearance-hint">
@@ -572,6 +595,7 @@ export function AppearanceSection({ onApplied, syncKey = 0 }: AppearanceSectionP
         </div>
       </section>
       <DarkTexturesPanel onApplied={onApplied} syncKey={syncKey} />
+      </fieldset>
     </>
   );
 }

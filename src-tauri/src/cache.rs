@@ -183,3 +183,18 @@ pub(crate) fn run_exit_watcher() {
         was_running = running;
     }
 }
+
+/// Fleasion changes files and assets of the Roblox it runs beside. While it is open, Luna
+/// leaves those alone instead of "repairing" them or pinning its own copies.
+pub(crate) fn fleasion_running() -> bool {
+    let mut sys = sysinfo::System::new();
+    sys.refresh_all();
+    sys.processes()
+        .values()
+        .any(|p| p.name().to_string_lossy().to_ascii_lowercase().starts_with("fleasion"))
+}
+
+#[tauri::command]
+pub fn get_fleasion_running() -> bool {
+    fleasion_running()
+}

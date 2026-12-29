@@ -107,7 +107,7 @@ async fn prepare_roblox(app: &AppHandle) -> Result<PathBuf, String> {
     match bootstrap::ensure_latest(channel.clone(), pinned.clone(), emit.clone()).await {
         Ok(installed) => {
             // a version that was just downloaded has just been checked, file by file
-            if verify && !installed.updated {
+            if verify && !installed.updated && !crate::cache::fleasion_running() {
                 emit(bootstrap::Progress { stage: "verifying", percent: 0.0 });
                 bootstrap::verify_and_repair(&installed.dir, &installed.version, false, channel, emit)
                     .await

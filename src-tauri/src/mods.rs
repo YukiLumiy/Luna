@@ -229,6 +229,16 @@ pub(crate) fn sync_profiles(
     // A skybox is applied to every folder Roblox may read it from.
     crate::sky::mirror_sky_entries(version_folder, &mut desired);
 
+    // Beside Fleasion, skybox, font and dark textures are left out, so the stock files come
+    // back. Their settings stay, and they return at the next launch without Fleasion.
+    if crate::cache::fleasion_running() {
+        desired.retain(|(relative, source)| {
+            let sky = crate::sky::SKY_DIRS.iter().any(|dir| relative.starts_with(dir));
+            let dark = source.components().any(|c| c.as_os_str() == crate::dark_textures::PROFILE);
+            !(sky || dark || relative.starts_with("content/fonts/"))
+        });
+    }
+
     let active_now: HashSet<String> = desired.iter().map(|(rel, _)| rel.clone()).collect();
     let manifest = load_manifest(version_folder)?;
     let mut created_now: HashSet<String> = manifest.created_paths.clone();

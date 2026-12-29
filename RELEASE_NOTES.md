@@ -1,3 +1,3 @@
 ## What's new
-- Discord shows the game, its developer and the Luna icon
-- Luna asks before closing a game that is already open
+- Skybox, Font and Dark textures pause while Fleasion is running
+- Evened out the spacing between buttons

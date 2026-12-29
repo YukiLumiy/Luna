@@ -81,7 +81,7 @@ pub(crate) fn apply() -> Result<usize, String> {
 /// cached default sky and ignores the replacement); otherwise it is taken out again so
 /// Roblox uses its own sky. Best effort — a locked file must never get in the way.
 pub(crate) fn sync_with_skybox(mods_root: &Path) {
-    if crate::sky::profiles_with_sky(mods_root).is_empty() {
+    if crate::cache::fleasion_running() || crate::sky::profiles_with_sky(mods_root).is_empty() {
         let _ = remove();
     } else {
         let _ = apply();

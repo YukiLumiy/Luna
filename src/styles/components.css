@@ -1318,3 +1318,23 @@
 .sky-templates-head:not(:disabled):hover { scale: 1; }
 .luna-btn--primary { overflow: hidden; } /* keeps the sheen band inside the button */
 .fflag-title { margin: 22px 0 10px; }
+
+/* Spacing: stacked buttons sit 8px apart, and a card never ends in an extra margin. */
+.modal-card { gap: 8px; }
+.modal-card > .modal-body { padding-bottom: 8px; }
+.modal-card > .apply-btn--full, .modal-card > .flag-reset-all { margin: 0; }
+.appearance-block > :last-child { margin-bottom: 0; }
+.appearance-row + .reset-btn, .appearance-row + .apply-btn, .reset-btn + .apply-btn { margin-top: 8px; }
+.sky-mine-title { margin-bottom: 8px; }
+.flag-add-row, .flag-add-row-bottom { gap: 8px; }
+.accounts-paste-toggle { margin-top: 8px; }
+.fleasion-lock { border: 0; margin: 0; padding: 0; min-width: 0; }
+.fleasion-lock:disabled { opacity: 0.45; }
+.fleasion-lock:disabled * { pointer-events: none; }
+.fleasion-note { display: flex; gap: 12px; margin: 0 0 14px; padding: 14px; border-radius: 16px; color: var(--ink); border: 1px solid color-mix(in srgb, var(--ember) 45%, transparent); background: linear-gradient(135deg, color-mix(in srgb, var(--ember) 22%, var(--bg-surface)), var(--bg-surface) 70%); box-shadow: 0 6px 18px color-mix(in srgb, var(--ember) 18%, transparent); }
+.fleasion-note-icon { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--ember-gradient); color: var(--bg-canvas); animation: fleasion-pulse 2.4s ease-out infinite; }
+.fleasion-note-tag { display: block; font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted); }
+.fleasion-note strong { display: block; margin: 2px 0 4px; font-family: var(--font-display); font-size: 14px; line-height: 1.35; }
+.fleasion-note p { margin: 0; font-size: 12px; line-height: 1.5; color: var(--ink-muted); }
+@keyframes fleasion-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ember) 50%, transparent); } 70%, 100% { box-shadow: 0 0 0 9px transparent; } }
+@media (prefers-reduced-motion: reduce) { .fleasion-note-icon { animation: none; } }
