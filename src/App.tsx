@@ -76,6 +76,20 @@ export default function App() {
     };
   }, [refreshProtocol]);
 
+  const [confirming, setConfirming] = useState(false);
+  useEffect(() => {
+    const unAsk = listen("launch-confirm", () => setConfirming(true));
+    const unClose = listen("launch-confirm-closed", () => setConfirming(false));
+    return () => {
+      [unAsk, unClose].forEach((un) => un.then((f) => f()));
+    };
+  }, []);
+
+  function answerLaunch(proceed: boolean) {
+    setConfirming(false);
+    void invoke("answer_launch", { proceed });
+  }
+
   const startupChecked = useRef(false);
   useEffect(() => {
     if (startupChecked.current) return; // StrictMode runs effects twice in development
@@ -110,7 +124,7 @@ export default function App() {
       setState("running");
     } catch (err) {
       const text = errText(err);
-      if (text === CANCELLED) {
+      if (text === CANCELLED || text === "KEPT") {
         setState("idle");
       } else {
         setState("error");
@@ -140,6 +154,18 @@ export default function App() {
       {/* home screen only — Settings has its own Updates card */}
       {view === "home" && <UpdateToast />}
       <TooltipLayer />
+      {confirming && (
+        <div className="modal-backdrop">
+          <div className="modal-card" role="alertdialog" aria-modal="true" aria-label={t("launch.confirmTitle")}>
+            <h3 className="modal-title">{t("launch.confirmTitle")}</h3>
+            <div className="modal-body">
+              <p className="appearance-hint">{t("launch.confirmText")}</p>
+            </div>
+            <button className="apply-btn apply-btn--full" onClick={() => answerLaunch(false)}>{t("launch.keep")}</button>
+            <button className="reset-btn flag-reset-all" onClick={() => answerLaunch(true)}>{t("launch.restart")}</button>
+          </div>
+        </div>
+      )}
       {notes && <PatchNotes title={t("update.whatsNew", { v: notes.version })} entries={[notes]} onClose={() => setNotes(null)} />}
 
       <div className="screen-viewport" data-view={view}>

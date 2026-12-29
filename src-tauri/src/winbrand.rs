@@ -329,3 +329,8 @@ mod tests {
         assert!(icon_pixels(png, 64).is_some() && icon_pixels(png, 16).is_some());
     }
 }
+
+/// Does this process show a window? (Roblox left in the tray does not.)
+pub(crate) fn has_window(pid: u32) -> bool {
+    !sys::windows_of(pid).is_empty()
+}

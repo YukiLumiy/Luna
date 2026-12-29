@@ -165,6 +165,11 @@ pub fn clear_server_history(app: AppHandle, older_than_secs: Option<u64>) -> Ser
 }
 
 /// Settings -> Server: what is known right now.
+/// The game being played right now, for Discord.
+pub(crate) fn current_game() -> Option<ServerInfo> {
+    lock().current.clone().filter(|s| s.in_game)
+}
+
 #[tauri::command]
 pub fn get_server_status() -> ServerStatus {
     snapshot()

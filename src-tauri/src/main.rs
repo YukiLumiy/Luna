@@ -50,6 +50,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             launch::apply_mods_and_launch,
             launch::cancel_bootstrap,
+            launch::answer_launch,
             activity::get_server_status,
             activity::refresh_server_status,
             activity::clear_server_history,

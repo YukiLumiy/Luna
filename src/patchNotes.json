@@ -1,4 +1,5 @@
 {
+  "0.3.7": "## What's new\n- Discord shows the game, its developer and the Luna icon\n- Luna asks before closing a game that is already open\n",
   "0.3.6": "## What's new\n- Fixed: the x button now grows together with its row\n- Font, Skybox, Dark textures and the FastFlag parts are no longer tabs\n- Recent games and Roblox versions fold away\n- New look for Updates\n- ReCache was removed\n- Fixed: account avatars now update; button corners stay round\n- Skybox templates are always shown\n",
   "0.3.5": "## What's new\n- Fixed: the \"Delete?\" confirmation on an account overlapped its selection dot\n- Fixed: a Roblox nickname changed outside Luna now shows up in Accounts\n- The home screen shows the version without a leading \"v\"\n",
   "0.3.4": "## What's new\n- FastFlag presets, FastFlags and Flag profiles are now one FastFlags panel with three tabs (Presets, Flags, Profiles)\n- Font, Skybox and Dark textures are now one Look panel with three tabs. A small dot on a tab means what it holds is switched on\n- My skyboxes can be named anything: \":\", \"(\", \"/\", \"?\" and the rest are all fine now. Skyboxes you already saved keep working\n",

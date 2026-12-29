@@ -571,7 +571,6 @@ export function AppearanceSection({ onApplied, syncKey = 0 }: AppearanceSectionP
           )}
         </div>
       </section>
-
       <DarkTexturesPanel onApplied={onApplied} syncKey={syncKey} />
     </>
   );

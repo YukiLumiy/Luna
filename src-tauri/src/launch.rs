@@ -65,6 +65,8 @@ pub(crate) fn launch_uri_if_present(app_handle: AppHandle, args: &[String]) {
         match launch_roblox(&app_handle, vec![uri]).await {
             // a second click on the same link while the first is under way: nothing to report
             Err(e) if e == ALREADY_STARTING => {}
+            // the player kept the open game
+            Err(e) if e == KEPT => {}
             // there is no button to show this on: tell the window
             Err(e) => {
                 let _ = app_handle.emit("launch-failed", e);
@@ -145,6 +147,10 @@ pub(crate) async fn launch_roblox(
     }
     if STARTING.swap(true, Ordering::SeqCst) {
         return Err(ALREADY_STARTING.to_string());
+    }
+    if let Err(kept) = confirm_second_launch(app_handle).await {
+        STARTING.store(false, Ordering::SeqCst);
+        return Err(kept);
     }
     // The window may not have started this launch itself (a link did): it shows progress too.
     let _ = app_handle.emit("launch-started", ());
@@ -240,4 +246,41 @@ async fn launch_inner(
         files_restored,
         cache_cleared,
     })
+}
+
+/// Returned when the player chose to keep the game that is already open.
+const KEPT: &str = "KEPT";
+/// 0 = no answer yet, 1 = start anyway, 2 = keep the open game.
+static ANSWER: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+
+#[tauri::command]
+pub fn answer_launch(proceed: bool) {
+    ANSWER.store(if proceed { 1 } else { 2 }, Ordering::SeqCst);
+}
+
+/// If Roblox already has a window open, asks before closing it. No answer in a minute keeps it.
+async fn confirm_second_launch(app: &AppHandle) -> Result<(), String> {
+    let mut sys = sysinfo::System::new();
+    let Some((pid, _)) = crate::cache::running_roblox(&mut sys) else { return Ok(()) };
+    if !crate::winbrand::has_window(pid) {
+        return Ok(());
+    }
+    ANSWER.store(0, Ordering::SeqCst);
+    set_main_visible(app, true);
+    let _ = app.emit("launch-confirm", ());
+    for _ in 0..240 {
+        match ANSWER.load(Ordering::SeqCst) {
+            1 => {
+                if let Some(process) = sys.process(sysinfo::Pid::from_u32(pid)) {
+                    process.kill();
+                }
+                tokio::time::sleep(Duration::from_millis(1500)).await;
+                return Ok(());
+            }
+            2 => break,
+            _ => tokio::time::sleep(Duration::from_millis(250)).await,
+        }
+    }
+    let _ = app.emit("launch-confirm-closed", ());
+    Err(KEPT.to_string())
 }
