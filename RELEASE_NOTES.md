@@ -1,3 +1,3 @@
 ## What's new
-- Skybox, Font and Dark textures pause while Fleasion is running
-- Evened out the spacing between buttons
+- Fixed: window name and join card missing when Roblox was left in the tray
+- New look for the Fleasion notice

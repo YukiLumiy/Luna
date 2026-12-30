@@ -222,6 +222,19 @@ async fn launch_inner(
     let quit_afterwards = from_link && STARTED_BY_LINK.load(Ordering::Relaxed);
     std::thread::spawn(move || {
         let _ = child.wait();
+        // The process Luna started is not always the one that keeps the game open: Roblox can
+        // hand over to another. Go on watching while any Roblox window is there, and give a
+        // process that ended early some time to show its successor's window.
+        let early = started.elapsed().map_or(true, |t| t < Duration::from_secs(60));
+        let mut grace = if early { 30 } else { 3 };
+        while grace > 0 {
+            std::thread::sleep(Duration::from_secs(1));
+            if crate::cache::roblox_window_open() {
+                grace = 3;
+            } else {
+                grace -= 1;
+            }
+        }
         stop_watching.store(true, Ordering::Relaxed);
         let _ = exit_handle.emit("roblox-exited", ());
         if quit_afterwards {
@@ -263,7 +276,22 @@ async fn confirm_second_launch(app: &AppHandle) -> Result<(), String> {
     let mut sys = sysinfo::System::new();
     let Some((pid, _)) = crate::cache::running_roblox(&mut sys) else { return Ok(()) };
     if !crate::winbrand::has_window(pid) {
-        return Ok(());
+        // Only the tray is left. A new start would be handed over to it and end at once, and
+        // Luna would lose sight of the game (no window name, no join card): close it first.
+        let mut any_window = false;
+        let players: Vec<_> = sys
+            .processes_by_exact_name(std::ffi::OsStr::new("RobloxPlayerBeta.exe"))
+            .collect();
+        for process in &players {
+            any_window |= crate::winbrand::has_window(process.pid().as_u32());
+        }
+        if !any_window {
+            for process in &players {
+                process.kill();
+            }
+            tokio::time::sleep(Duration::from_millis(1500)).await;
+            return Ok(());
+        }
     }
     ANSWER.store(0, Ordering::SeqCst);
     set_main_visible(app, true);

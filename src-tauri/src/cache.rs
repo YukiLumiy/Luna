@@ -198,3 +198,13 @@ pub(crate) fn fleasion_running() -> bool {
 pub fn get_fleasion_running() -> bool {
     fleasion_running()
 }
+
+/// Is any Roblox process showing a window, whichever process started it?
+pub(crate) fn roblox_window_open() -> bool {
+    let mut sys = sysinfo::System::new();
+    sys.refresh_all();
+    let open = sys
+        .processes_by_exact_name(std::ffi::OsStr::new(PLAYER_EXE))
+        .any(|p| crate::winbrand::has_window(p.pid().as_u32()));
+    open
+}
