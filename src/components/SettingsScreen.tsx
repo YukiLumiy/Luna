@@ -6,6 +6,7 @@ import { AppearanceSection } from "./AppearanceSection";
 import { UpdateSection } from "./UpdateSection";
 import { ServerSection } from "./ServerSection";
 import { RobloxSection } from "./RobloxSection";
+import { ExtrasSection } from "./ExtrasSection";
 import { AdvancedSection } from "./AdvancedSection";
 import { MaintenanceSection } from "./MaintenanceSection";
 import { AccountsSection } from "./AccountsSection";
@@ -151,6 +152,7 @@ export function SettingsScreen({ onBack, onProfilesChanged }: SettingsScreenProp
       <ServerSection />
       <SettingsAnchor id="luna" />
       <AdvancedSection />
+      <ExtrasSection />
       <MaintenanceSection />
 
       <SettingsAnchor id="mods" />

@@ -212,6 +212,7 @@ async fn launch_inner(
     // Tell the UI when this Roblox process starts and when it exits, so the
     // Launch button reflects launches that came from a website link too.
     let _ = app_handle.emit("roblox-started", ());
+    crate::extras::on_launch(app_handle);
     let hide = get_settings().map(|s| s.hide_window_on_launch).unwrap_or(true);
     if hide {
         set_main_visible(app_handle, false);

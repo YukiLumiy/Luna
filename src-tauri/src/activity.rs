@@ -28,6 +28,8 @@ static POPUP_COUNTER: AtomicUsize = AtomicUsize::new(0);
 /// moved on (left, or joined another game) sees that its number is old and drops its result,
 /// instead of marking a game as current that is already over.
 static JOIN_EPOCH: AtomicU64 = AtomicU64::new(0);
+/// How often the game screen has been entered.
+static GAME_SCREENS: AtomicU64 = AtomicU64::new(0);
 
 /// Everything Luna knows about a game server it joined.
 #[derive(Clone, Serialize, Deserialize, Default)]
@@ -239,6 +241,9 @@ async fn follow(app: AppHandle, started: SystemTime, pid: u32, stop: Arc<AtomicB
     let mut parser = LogParser::new();
     let mut log: Option<PathBuf> = None;
     let mut offset = 0u64;
+    // For "Close Roblox after leaving": only a game screen seen being entered can be left.
+    let mut caught_up = false;
+    let mut in_game_screen = false;
     let mut pending: Vec<u8> = Vec::new();
     // A join was seen: the card waits a moment for the log's remaining lines about the server.
     let mut joined_at: Option<Instant> = None;
@@ -265,6 +270,19 @@ async fn follow(app: AppHandle, started: SystemTime, pid: u32, stop: Arc<AtomicB
             if let Ok(bytes) = read_new(path, &mut offset) {
                 pending.extend_from_slice(&bytes);
                 for line in take_lines(&mut pending) {
+                    // "Close Roblox after leaving" goes by the game screen, not the connection:
+                    // a change of server disconnects too, but does not go back to the home screen.
+                    // Lines that were already in the log when it was first read are history (it
+                    // may even be the previous session's log): they never close anything.
+                    if !caught_up {
+                    } else if line.contains("setStage: (stage:UGCGame)") {
+                        in_game_screen = true;
+                        GAME_SCREENS.fetch_add(1, Ordering::SeqCst);
+                    } else if in_game_screen && line.contains("leaveUGCGameInternal") {
+                        in_game_screen = false;
+                        let seen = GAME_SCREENS.load(Ordering::SeqCst);
+                        crate::extras::on_leave(&app, move || GAME_SCREENS.load(Ordering::SeqCst) != seen);
+                    }
                     match parser.feed(&line) {
                         Some(LogEvent::Joined(_)) => joined_at = Some(Instant::now()),
                         Some(LogEvent::Left) => {
@@ -277,6 +295,7 @@ async fn follow(app: AppHandle, started: SystemTime, pid: u32, stop: Arc<AtomicB
                 }
             }
         }
+        caught_up |= log.is_some();
         if joined_at.map_or(false, |t| t.elapsed() >= Duration::from_millis(1200)) {
             joined_at = None;
             let app = app.clone();

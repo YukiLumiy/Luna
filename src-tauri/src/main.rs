@@ -6,6 +6,7 @@ mod appearance;
 mod bootstrap;
 mod accounts;
 mod cache;
+mod extras;
 mod dark_pack;
 mod dark_textures;
 mod fflag_presets;
@@ -51,6 +52,8 @@ fn main() {
             launch::apply_mods_and_launch,
             launch::cancel_bootstrap,
             launch::answer_launch,
+            extras::get_extras,
+            extras::set_extras,
             cache::get_fleasion_running,
             activity::get_server_status,
             activity::refresh_server_status,

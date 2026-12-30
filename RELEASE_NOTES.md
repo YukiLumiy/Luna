@@ -1,3 +1,3 @@
 ## What's new
-- Fixed: window name and join card missing when Roblox was left in the tray
-- New look for the Fleasion notice
+- Start other programs together with Roblox (up to 5)
+- Optionally close Roblox after you leave a game and stop using it for 60 seconds

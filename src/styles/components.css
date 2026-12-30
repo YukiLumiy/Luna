@@ -1338,3 +1338,9 @@
 .fleasion-note p { margin: 0; font-size: 12px; line-height: 1.5; color: var(--ink-muted); }
 @keyframes fleasion-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ember) 50%, transparent); } 70%, 100% { box-shadow: 0 0 0 9px transparent; } }
 @media (prefers-reduced-motion: reduce) { .fleasion-note-icon { animation: none; } }
+.extras-list { list-style: none; margin: 10px 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.extras-list:empty { display: none; }
+.extras-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 6px 6px 12px; border: 1px solid var(--line-strong); border-radius: 12px; font-weight: 600; }
+.extras-list span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.extras-list button { flex: none; display: grid; place-items: center; width: 32px; height: 32px; min-height: 0; margin: 0; padding: 0; }
+.extras-row { margin-top: 16px; }
