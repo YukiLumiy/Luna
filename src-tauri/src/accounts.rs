@@ -755,3 +755,77 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
     }
 }
+
+// ---------------------------------------------------------------------
+// Details of one account, and its name on Discord
+// ---------------------------------------------------------------------
+
+#[derive(Serialize)]
+pub struct AccountStats {
+    friends: Option<u64>,
+    robux: Option<u64>,
+}
+
+fn stored(id: Option<u64>) -> Option<StoredAccount> {
+    let raw = std::fs::read_to_string(accounts_path().ok()?).ok()?;
+    let file: AccountsFile = serde_json::from_str(&raw).ok()?;
+    let id = id.or(file.selected)?;
+    file.accounts.into_iter().find(|a| a.id == id)
+}
+
+/// A value Roblox would not give (signed out, offline) is simply left empty.
+#[tauri::command]
+pub async fn account_stats(id: String) -> Result<AccountStats, String> {
+    let id: u64 = id.parse().map_err(|_| "Unknown account".to_string())?;
+    let account = stored(Some(id)).ok_or("Unknown account")?;
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(8))
+        .build()
+        .map_err(|e| e.to_string())?;
+    let get = |url: String, cookie: Option<String>| {
+        let mut request = client.get(url);
+        if let Some(cookie) = cookie {
+            request = request.header("Cookie", format!(".ROBLOSECURITY={cookie}"));
+        }
+        async move {
+            request.send().await.ok()?.error_for_status().ok()?.json::<serde_json::Value>().await.ok()
+        }
+    };
+    let friends = get(format!("https://friends.roblox.com/v1/users/{id}/friends/count"), None).await;
+    let money = get(
+        format!("https://economy.roblox.com/v1/users/{id}/currency"),
+        open_cookie(&account.cookie).ok(),
+    )
+    .await;
+    Ok(AccountStats {
+        friends: friends.and_then(|v| v["count"].as_u64()),
+        robux: money.and_then(|v| v["robux"].as_u64()),
+    })
+}
+
+/// The switch is a marker file beside the accounts: present means "show my name".
+fn discord_marker() -> Result<PathBuf, String> {
+    Ok(accounts_path()?.with_file_name("discord-account"))
+}
+
+#[tauri::command]
+pub fn get_discord_account() -> bool {
+    discord_marker().map(|p| p.exists()).unwrap_or(false)
+}
+
+#[tauri::command]
+pub fn set_discord_account(on: bool) -> Result<(), String> {
+    let path = discord_marker()?;
+    if on {
+        std::fs::write(path, b"").map_err(|e| e.to_string())
+    } else if path.exists() {
+        std::fs::remove_file(path).map_err(|e| e.to_string())
+    } else {
+        Ok(())
+    }
+}
+
+/// The selected account's display name, when the player chose to show it.
+pub(crate) fn discord_name() -> Option<String> {
+    get_discord_account().then(|| stored(None).map(|a| a.display_name))?
+}

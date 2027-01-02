@@ -88,6 +88,8 @@ pub(crate) fn run_discord_rpc_watcher() {
             }
         }
 
+        let footer = crate::accounts::discord_name().map_or_else(|| FOOTER.to_string(), |n| format!("Playing as {n}"));
+
         let sent = match &game {
             Some(g) => {
                 let card = Some(&card).filter(|k| Some(k.place_id) == g.place_id);
@@ -96,7 +98,7 @@ pub(crate) fn run_discord_rpc_watcher() {
                 let title = format!("{} with Luna", g.game);
                 let mut a = Activity::new()
                     .details(by.as_deref().unwrap_or("Roblox"))
-                    .state(FOOTER)
+                    .state(footer.as_str())
                     .timestamps(Timestamps::new().start(g.joined_at as i64));
                 if let Some(icon) = card.and_then(|k| k.icon.as_deref()) {
                     a = a.assets(

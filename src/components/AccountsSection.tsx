@@ -14,6 +14,8 @@ export interface AccountInfo {
 }
 
 /** The first letter of a name, for an account that has no picture. */
+import { AccountDetails, loadMeta, saveMeta, type AccountMeta } from "./AccountDetails";
+
 function Initial({ name }: { name: string }) {
   return (
     <span className="account-avatar account-avatar--blank" aria-hidden>
@@ -35,6 +37,7 @@ function Avatar({ account }: { account: AccountInfo }) {
  * kept on this PC (see accounts.rs); the screen only ever sees names and pictures.
  */
 export function AccountsSection() {
+  const [meta, setMeta] = useState(loadMeta);
   const t = useT();
   const [accounts, setAccounts] = useState<AccountInfo[] | null>(null);
   const [busy, setBusy] = useState<"login" | "paste" | null>(null);
@@ -129,7 +132,12 @@ export function AccountsSection() {
     }
   }
 
-  const list = accounts ?? [];
+  const list = [...(accounts ?? [])].sort((a, b) => Number(!!meta[b.id]?.pin) - Number(!!meta[a.id]?.pin));
+  const current = list.find((a) => a.selected);
+  const changeMeta = (next: AccountMeta) => {
+    setMeta(next);
+    saveMeta(next);
+  };
   const noneSelected = !list.some((a) => a.selected);
 
   return (
@@ -189,6 +197,8 @@ export function AccountsSection() {
           </div>
         ))}
       </div>
+
+      {current && <AccountDetails key={current.id} id={current.id} meta={meta} onMeta={changeMeta} />}
 
       <div className="appearance-row accounts-actions">
         <button className="apply-btn apply-btn--full" disabled={busy !== null} onClick={signIn}>

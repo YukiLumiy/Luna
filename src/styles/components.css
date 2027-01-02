@@ -1344,3 +1344,21 @@
 .extras-list span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .extras-list button { flex: none; display: grid; place-items: center; width: 32px; height: 32px; min-height: 0; margin: 0; padding: 0; }
 .extras-row { margin-top: 16px; }
+.account-details { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 12px 0; padding: 12px; border: 1px solid var(--line-strong); border-radius: 16px; }
+.account-details .field-row { margin: 0; }
+.account-details .flag-input { width: 100%; }
+.account-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.account-stats div { padding: 8px 12px; border-radius: 12px; background: var(--bg-surface); }
+.account-stats span { display: block; font-size: 11px; color: var(--ink-muted); }
+.account-stats strong { font-size: 16px; }
+/* The note wraps at the edge, takes line breaks, and grows with its text. */
+.account-details .account-note { height: auto; min-height: 60px; max-height: 160px; padding: 10px 12px; field-sizing: content; resize: none; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; font-family: inherit; }
+
+/* Stat tiles: a badge beside the figure, on a tint so the tile reads as one block. */
+.account-stats div { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; align-items: center; padding: 10px; border: 1px solid color-mix(in srgb, var(--ember) 25%, transparent); background: color-mix(in srgb, var(--ember) 10%, var(--bg-surface)); }
+.account-stats i { grid-row: span 2; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; font-style: normal; font-size: 12px; font-weight: 800; background: var(--ember-gradient); color: var(--bg-canvas); }
+.account-stats strong { line-height: 1.2; }
+/* Version cards: the Luna moon fills the empty side. */
+.version-card { position: relative; overflow: hidden; isolation: isolate; }
+.version-card::after { content: ""; position: absolute; z-index: -1; right: -14px; top: 50%; translate: 0 -50%; width: 120px; height: 120px; background: var(--ember); opacity: 0.18; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%23000' stroke-linecap='round'%3E%3Cpath d='M29 58a21 21 0 0 1 42 0z' fill='%23000' stroke='none'/%3E%3Cpath d='M22 58a28 28 0 0 1 56 0M10 58h80' stroke-width='2.5'/%3E%3Cpath d='M14 58a36 36 0 0 1 72 0' stroke-width='2' stroke-dasharray='0 7'/%3E%3Cpath d='M32 66h36M37 73h26M43 80h14' stroke-width='3'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%23000' stroke-linecap='round'%3E%3Cpath d='M29 58a21 21 0 0 1 42 0z' fill='%23000' stroke='none'/%3E%3Cpath d='M22 58a28 28 0 0 1 56 0M10 58h80' stroke-width='2.5'/%3E%3Cpath d='M14 58a36 36 0 0 1 72 0' stroke-width='2' stroke-dasharray='0 7'/%3E%3Cpath d='M32 66h36M37 73h26M43 80h14' stroke-width='3'/%3E%3C/svg%3E") center / contain no-repeat; pointer-events: none; }
+.server-chip--good { color: color-mix(in srgb, #22c55e 55%, var(--ink)); } /* readable on light themes too */
