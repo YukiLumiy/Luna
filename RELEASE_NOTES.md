@@ -1,4 +1,4 @@
 ## What's new
-- Account details: Robux, friends, a note and pin to top
-- Optionally show your account name on Discord
-- Filled out the version and account cards
+- Popular games: join from a tile, page through them, and get told when they change
+- Tidier FastFlags, Updates and version cards
+- README is now in English

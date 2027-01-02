@@ -29,13 +29,14 @@ export function UpdateSection() {
     <section className="appearance-block">
       <h3>{t("update.heading")}</h3>
       <div className={`server-card version-card ${s.kind === "available" ? "server-card--live" : ""}`}>
-        <span className="server-card-head">Luna</span>
-        <strong className="version-card-number">{version}</strong>
-        {text && (
-          <div className="server-chips">
-            <span className={`server-chip ${s.kind === "none" ? "server-chip--good" : "server-chip--dim"}`}>{text}</span>
-          </div>
-        )}
+        <span className="server-card-head">{t("update.selected")}</span>
+        <strong className="version-card-number">Luna {version}</strong>
+        <div className="server-chips">
+          <span className="server-chip server-chip--good">{t("update.self")}</span>
+          {text && <span className="server-chip server-chip--dim">{text}</span>}
+          {s.kind === "none" && <span className="server-chip">{t("update.newest")}</span>}
+        </div>
+        <p className="appearance-hint version-card-note">{t("update.installed", { v: version })}</p>
         {s.kind === "available" && s.notes && <p className="appearance-hint version-card-note">{s.notes.slice(0, 240)}</p>}
         {s.kind === "error" && <p className="flag-error">{s.message}</p>}
         <div className="appearance-row">

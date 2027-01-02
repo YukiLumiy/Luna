@@ -829,3 +829,18 @@ pub fn set_discord_account(on: bool) -> Result<(), String> {
 pub(crate) fn discord_name() -> Option<String> {
     get_discord_account().then(|| stored(None).map(|a| a.display_name))?
 }
+
+/// The link a website's Play button would send. `args_for_launch` puts the sign-in ticket in.
+pub(crate) fn play_link(place_id: u64) -> Result<String, String> {
+    if stored(None).is_none() {
+        return Err("Choose an account in Settings first, to join a game directly.".to_string());
+    }
+    let millis = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
+    let tracker = 100_000_000_000u128 + (millis % 900_000_000_000u128);
+    let launcher = format!(
+        "https%3A%2F%2Fassetgame.roblox.com%2Fgame%2FPlaceLauncher.ashx%3Frequest%3DRequestGame%26browserTrackerId%3D{tracker}%26placeId%3D{place_id}%26isPlayTogetherGame%3Dfalse"
+    );
+    Ok(format!(
+        "roblox-player:1+launchmode:play+gameinfo:x+launchtime:{millis}+placelauncherurl:{launcher}+browsertrackerid:{tracker}+robloxLocale:en_us+gameLocale:en_us+channel:+LaunchExp:InApp"
+    ))
+}

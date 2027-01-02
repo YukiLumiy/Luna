@@ -322,7 +322,6 @@ export function AdvancedSection() {
 
       <h4 className="sky-mine-title adv-group">{t("adv.groupChannel")}</h4>
       <div className="field-column">
-        <span className="field-label">{t("adv.channel")}</span>
         <p className="appearance-hint">
           {t("adv.channelHint")}
         </p>

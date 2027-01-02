@@ -7,6 +7,7 @@ mod bootstrap;
 mod accounts;
 mod cache;
 mod extras;
+mod games;
 mod dark_pack;
 mod dark_textures;
 mod fflag_presets;
@@ -52,6 +53,8 @@ fn main() {
             launch::apply_mods_and_launch,
             launch::cancel_bootstrap,
             launch::answer_launch,
+            games::popular_games,
+            games::play_place,
             accounts::account_stats,
             accounts::get_discord_account,
             accounts::set_discord_account,

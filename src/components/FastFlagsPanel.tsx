@@ -14,12 +14,18 @@ export function FastFlagsPanel() {
     <section className="appearance-block fflag-panel">
       <h3>{t("flags.heading")}</h3>
       <p className="appearance-hint">{t("flags.hint")}</p>
-      <h4 className="sky-mine-title fflag-title">{t("ff.tabPresets")}</h4>
-      <FFlagPresetsSection embedded />
-      <h4 className="sky-mine-title fflag-title">{t("ff.tabFlags")}</h4>
-      <FastFlagsSection embedded />
-      <h4 className="sky-mine-title fflag-title">{t("ff.tabProfiles")}</h4>
-      <FFlagProfilesSection embedded />
+      <div className="fflag-card">
+        <h4 className="fflag-card-head">{t("ff.tabPresets")}</h4>
+        <FFlagPresetsSection embedded />
+      </div>
+      <div className="fflag-card">
+        <h4 className="fflag-card-head">{t("ff.tabFlags")}</h4>
+        <FastFlagsSection embedded />
+      </div>
+      <div className="fflag-card">
+        <h4 className="fflag-card-head">{t("ff.tabProfiles")}</h4>
+        <FFlagProfilesSection embedded />
+      </div>
     </section>
   );
 }

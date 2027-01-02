@@ -19,6 +19,8 @@ import { patchNotesFor, type PatchEntry } from "./patchNotes";
 import { getVersion } from "@tauri-apps/api/app";
 
 type LaunchState = "idle" | "launching" | "running" | "error";
+import { PopularToast } from "./components/PopularSection";
+
 type View = "home" | "settings";
 
 export default function App() {
@@ -153,6 +155,14 @@ export default function App() {
       <TitleBar />
       {/* home screen only — Settings has its own Updates card */}
       {view === "home" && <UpdateToast />}
+      {view === "home" && (
+        <PopularToast
+          onOpen={() => {
+            go("settings");
+            window.setTimeout(() => document.getElementById("popular-games")?.scrollIntoView({ behavior: "smooth" }), 450);
+          }}
+        />
+      )}
       <TooltipLayer />
       {confirming && (
         <div className="modal-backdrop">
